@@ -174,24 +174,24 @@ def write_simple_pdf(markdown_text: str, pdf_path: Path) -> Path:
         line = raw_line.encode("latin-1", errors="replace").decode("latin-1")
         if line.startswith("# "):
             pdf.set_font("Helvetica", "B", 15)
-            pdf.multi_cell(0, 8, line[2:].strip())
+            pdf.multi_cell(pdf.epw, 8, line[2:].strip(), new_x="LMARGIN", new_y="NEXT")
             pdf.ln(2)
             pdf.set_font("Helvetica", size=10)
         elif line.startswith("## "):
             pdf.ln(3)
             pdf.set_font("Helvetica", "B", 12)
-            pdf.multi_cell(0, 7, line[3:].strip())
+            pdf.multi_cell(pdf.epw, 7, line[3:].strip(), new_x="LMARGIN", new_y="NEXT")
             pdf.set_font("Helvetica", size=10)
         elif line.startswith("### "):
             pdf.ln(2)
             pdf.set_font("Helvetica", "B", 10)
-            pdf.multi_cell(0, 6, line[4:].strip())
+            pdf.multi_cell(pdf.epw, 6, line[4:].strip(), new_x="LMARGIN", new_y="NEXT")
             pdf.set_font("Helvetica", size=10)
         elif line.strip() == "":
             pdf.ln(2)
         else:
             clean = line.replace("**", "").replace("`", "")
-            pdf.multi_cell(0, 5.5, clean)
+            pdf.multi_cell(pdf.epw, 5.5, clean, new_x="LMARGIN", new_y="NEXT")
 
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
     pdf.output(str(pdf_path))
