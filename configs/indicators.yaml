@@ -1,0 +1,195 @@
+# Indicator catalog for World Bank WDI (primary) and IMF WEO (secondary).
+# Directionality controls how each series is oriented when normalized into 0-100 scores:
+#   higher_is_better : higher raw value produces a higher score
+#   lower_is_better  : lower raw value produces a higher score (inverted)
+#   target_range     : distance from target band increases risk (used for CPI inflation)
+#   neutral          : contextual indicator, not scored directly
+
+world_bank:
+  market_size:
+    - code: NY.GDP.MKTP.CD
+      name: GDP (current US$)
+      unit: current_usd
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: market_size
+      note: Overall economic scale in nominal USD.
+    - code: NY.GDP.PCAP.CD
+      name: GDP per capita (current US$)
+      unit: current_usd
+      direction: higher_is_better
+      scoring_group: context
+      dimension: market_size
+      note: Income level proxy; not equivalent to median household income.
+    - code: SP.POP.TOTL
+      name: Population, total
+      unit: persons
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: market_size
+      note: Total addressable population base.
+    - code: SP.URB.TOTL.IN.ZS
+      name: Urban population (% of total population)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: market_size
+      note: Urban concentration relevant for modern retail and logistics.
+
+  economic_growth:
+    - code: NY.GDP.MKTP.KD.ZG
+      name: GDP growth (annual %)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: economic_growth
+      note: Real annual economic expansion rate.
+    - code: NY.GDP.PCAP.KD.ZG
+      name: GDP per capita growth (annual %)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: economic_growth
+      note: Real income expansion per person.
+    - code: NV.IND.TOTL.KD.ZG
+      name: Industry (including construction), value added (annual % growth)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: context
+      dimension: economic_growth
+      note: Industrial sector momentum.
+    - code: NV.SRV.TOTL.KD.ZG
+      name: Services, value added (annual % growth)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: context
+      dimension: economic_growth
+      note: Services sector momentum.
+
+  purchasing_power:
+    - code: NY.GDP.PCAP.PP.CD
+      name: GDP per capita, PPP (current international $)
+      unit: international_usd
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: purchasing_power
+      note: Cross-country purchasing power comparison adjusted for local price levels.
+    - code: NY.GNP.PCAP.CD
+      name: GNI per capita, Atlas method (current US$)
+      unit: current_usd
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: purchasing_power
+      note: National income per capita smoothed for exchange rate fluctuations.
+
+  stability_risk:
+    - code: FP.CPI.TOTL.ZG
+      name: Inflation, consumer prices (annual %)
+      unit: percent
+      direction: target_range
+      scoring_group: risk
+      dimension: inflation_risk
+      note: Annual CPI change; both deflation and high inflation signal macro pressure.
+    - code: SL.UEM.TOTL.ZS
+      name: Unemployment, total (% of total labor force, modeled ILO estimate)
+      unit: percent
+      direction: lower_is_better
+      scoring_group: risk
+      dimension: unemployment_risk
+      note: Labor market slack.
+    - code: GC.DOD.TOTL.GD.ZS
+      name: Central government debt, total (% of GDP)
+      unit: percent_gdp
+      direction: lower_is_better
+      scoring_group: risk
+      dimension: fiscal_risk
+      note: Sovereign debt burden; note that reporting coverage varies across countries.
+    - code: BN.CAB.XOKA.GD.ZS
+      name: Current account balance (% of GDP)
+      unit: percent_gdp
+      direction: higher_is_better
+      scoring_group: risk
+      dimension: external_balance_risk
+      note: External position; persistent deep deficits signal external vulnerability.
+
+  trade_investment:
+    - code: NE.TRD.GNFS.ZS
+      name: Trade (% of GDP)
+      unit: percent_gdp
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: trade_investment
+      note: Trade openness relative to GDP.
+    - code: BX.KLT.DINV.WD.GD.ZS
+      name: Foreign direct investment, net inflows (% of GDP)
+      unit: percent_gdp
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: trade_investment
+      note: Foreign capital inflow intensity.
+    - code: NE.EXP.GNFS.ZS
+      name: Exports of goods and services (% of GDP)
+      unit: percent_gdp
+      direction: neutral
+      scoring_group: context
+      dimension: trade_investment
+      note: Export orientation.
+    - code: NE.IMP.GNFS.ZS
+      name: Imports of goods and services (% of GDP)
+      unit: percent_gdp
+      direction: neutral
+      scoring_group: context
+      dimension: trade_investment
+      note: Import dependence.
+
+  demographic_digital:
+    - code: SP.POP.GROW
+      name: Population growth (annual %)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: demographic_potential
+      note: Annual demographic expansion rate.
+    - code: IT.NET.USER.ZS
+      name: Individuals using the Internet (% of population)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: digital_readiness
+      note: Baseline digital commerce reach.
+    - code: SP.URB.GROW
+      name: Urban population growth (annual %)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: demographic_potential
+      note: Pace of urbanization.
+    - code: SL.TLF.CACT.ZS
+      name: Labor force participation rate, total (% of total population ages 15+)
+      unit: percent
+      direction: higher_is_better
+      scoring_group: attractiveness
+      dimension: demographic_potential
+      note: Share of working-age population active in the labor market.
+
+imf_weo:
+  - code: NGDP_RPCH
+    name: Real GDP growth (annual percent change)
+    unit: percent
+    note: Historical series and official 5-year IMF WEO projections.
+  - code: PCPIPCH
+    name: Inflation, average consumer prices (annual percent change)
+    unit: percent
+    note: Historical CPI and official IMF WEO projections.
+  - code: LUR
+    name: Unemployment rate (% of total labor force)
+    unit: percent
+    note: Labor market projections where reported.
+  - code: GGXWDG_NGDP
+    name: General government gross debt (% of GDP)
+    unit: percent_gdp
+    note: Often has more consistent ASEAN coverage than World Bank central debt.
+  - code: BCA_NGDPD
+    name: Current account balance (% of GDP)
+    unit: percent_gdp
+    note: External balance historical and projected series.

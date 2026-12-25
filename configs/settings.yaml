@@ -1,0 +1,32 @@
+# Global runtime settings for ingestion, warehouse, and analytics.
+
+project:
+  name: where-to-next
+  code: DA05
+  version: 0.1.0
+
+data_window:
+  ingestion_start_year: 2005
+  ingestion_end_year: 2025
+  default_analysis_start_year: 2015
+  default_analysis_end_year: 2024
+
+normalization:
+  default_method: percentile
+  supported_methods:
+    - percentile
+    - min_max
+
+api:
+  world_bank_base_url: https://api.worldbank.org/v2
+  imf_datamapper_base_url: https://www.imf.org/external/datamapper/api/v1
+  timeout_seconds: 30
+  max_retries: 3
+  per_page: 1000
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  warehouse_path: data/warehouse/where_to_next.duckdb
+  reference_dir: data/reference
+  reports_dir: reports/generated

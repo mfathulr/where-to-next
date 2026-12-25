@@ -1,0 +1,37 @@
+# Strategy profiles for interactive scenario simulation.
+# Changing weights reflects company priorities, not changes in country fundamentals.
+# Country risk weights remain fixed across attractiveness strategy profiles.
+
+scenarios:
+  balanced:
+    label: Balanced
+    description: Equal emphasis on scale, growth momentum, and purchasing power.
+    weights:
+      market_size: 20
+      economic_growth: 25
+      purchasing_power: 20
+      demographic_potential: 15
+      trade_investment: 10
+      digital_readiness: 10
+
+  growth_oriented:
+    label: Growth-Oriented
+    description: Prioritizes rapid GDP expansion, young demographics, and digital adoption.
+    weights:
+      market_size: 15
+      economic_growth: 35
+      purchasing_power: 10
+      demographic_potential: 20
+      trade_investment: 10
+      digital_readiness: 10
+
+  risk_averse:
+    label: Risk-Averse
+    description: Favors established purchasing power, market scale, and open trade links.
+    weights:
+      market_size: 25
+      economic_growth: 15
+      purchasing_power: 30
+      demographic_potential: 10
+      trade_investment: 10
+      digital_readiness: 10

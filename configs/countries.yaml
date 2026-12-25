@@ -1,0 +1,38 @@
+# Target country universe for ASEAN-6 macroeconomic screening.
+# Indonesia is included as the home market baseline, not as an assumed winner.
+
+universe:
+  name: ASEAN-6
+  description: Six major Southeast Asian economies evaluated for medium-term regional expansion.
+
+countries:
+  - iso3: IDN
+    iso2: ID
+    name: Indonesia
+    role: Home market benchmark
+    is_baseline: true
+  - iso3: MYS
+    iso2: MY
+    name: Malaysia
+    role: Regional comparison
+    is_baseline: false
+  - iso3: THA
+    iso2: TH
+    name: Thailand
+    role: Regional comparison
+    is_baseline: false
+  - iso3: VNM
+    iso2: VN
+    name: Vietnam
+    role: Growth opportunity
+    is_baseline: false
+  - iso3: PHL
+    iso2: PH
+    name: Philippines
+    role: Demographic opportunity
+    is_baseline: false
+  - iso3: SGP
+    iso2: SG
+    name: Singapore
+    role: High-income benchmark
+    is_baseline: false
