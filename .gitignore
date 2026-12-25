@@ -1,0 +1,79 @@
+# Local project brief, planning & internal audit docs
+PROJECT_BRIEF.md
+brief/
+docs/audit/
+*audit*.md
+*AUDIT*.md
+IMPLEMENTATION_PLAN.md
+scratch/
+notes/
+
+# AI assistants, agents, skills & prompts
+.cursor/
+.cursorrules
+.claude/
+CLAUDE.md
+.gemini/
+GEMINI.md
+.agent/
+.agents/
+AGENTS.md
+.codex/
+.windsurf/
+.windsurfrules
+.antigravity/
+.antislop-pixel/
+skills/
+.skills/
+*.skill
+prompts/
+
+# Sensitive files, environment & credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*secret*
+*credential*
+*token*.json
+service-account*.json
+.secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+.venv/
+venv/
+ENV/
+
+# Testing & linting
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local data & DuckDB warehouse artifacts
+data/raw/
+data/processed/
+data/warehouse/*.duckdb
+data/warehouse/*.duckdb.wal
+reports/generated/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
