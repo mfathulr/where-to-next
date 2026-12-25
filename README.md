@@ -1,42 +1,30 @@
 # Where to Next?
 
-A practical macroeconomic and market intelligence toolkit for comparing regional expansion candidates across ASEAN-6 (Indonesia, Malaysia, Thailand, Vietnam, Philippines, and Singapore).
+A macroeconomic and market intelligence platform built to help a regional consumer goods and digital commerce company evaluate expansion markets across ASEAN-6 (Indonesia, Malaysia, Thailand, Vietnam, Philippines, and Singapore).
 
-## Why This Project Exists
+## The Problem
 
-Comparing countries by putting GDP and inflation side by side on a chart rarely helps a leadership team decide where to expand. A country with fast GDP growth can still carry high macro volatility, weak purchasing power, or uneven data coverage.
+Putting GDP and inflation side by side on a dashboard rarely settles a market-entry debate. Fast GDP growth can hide heavy macroeconomic volatility, weak purchasing power, or incomplete reporting.
 
-**Where to Next?** approaches the problem as a structured screening exercise for a regional consumer goods and digital commerce company weighing a 3 to 5 year expansion into Southeast Asia. The main question is simple:
+**Where to Next?** frames the work around one practical decision over a 3 to 5 year horizon:
 
-> Where should we expand next, why does that market stand out, and what macroeconomic risks do we need to watch?
+> Where should we expand next, why does that market stand out, and what macroeconomic risks should we prepare for?
 
-## What Is Inside
+## How It Works
 
-- **Reproducible data pipeline:** Pulls historical indicators from the World Bank WDI API v2 and official macroeconomic projections from IMF WEO, storing immutable raw snapshots before loading them into DuckDB.
-- **SQL + Notebook workflow:** Core transformations live in layered DuckDB SQL (`staging`, `intermediate`, `marts`), while step-by-step exploratory and analytical notebooks in `notebooks/` walk through the reasoning behind every finding.
-- **Separate Attractiveness and Risk models:** Opportunity and risk are scored independently (0 to 100) before calculating Risk-Adjusted Attractiveness (RAA) and placing each market in a four-quadrant matrix.
-- **Interactive Scenario Lab:** A five-page Streamlit app lets users adjust dimension weights, switch between Balanced, Growth-Oriented, and Risk-Averse profiles, and test how sensitive country rankings are to different priorities.
-- **Executive reporting:** Generates evidence-backed regional summaries and country profiles with explicit data coverage notes and methodological boundaries.
+1. **Versioned Data Ingestion (`src/where_to_next/ingestion/`):** Pulls historical series from the World Bank WDI API v2 and official medium-term projections from the IMF World Economic Outlook (WEO) DataMapper API. Every run writes an immutable Parquet + JSON snapshot under `data/raw/`.
+2. **Layered DuckDB Warehouse (`sql/` & `src/where_to_next/warehouse/`):** Transforms snapshots through `staging`, `intermediate`, and `marts` SQL models without silently imputing missing observations.
+3. **Automated Data Quality (`src/where_to_next/validation/`):** Enforces Pandera schemas, primary-key uniqueness, observation coverage tracking, and conservative IQR outlier flagging.
+4. **Step-by-Step Analysis Notebooks (`notebooks/`):** Five Jupyter notebooks (written in natural Bahasa Indonesia with English technical terms) walk through data quality, economic performance, Indonesia-baseline benchmarking, Attractiveness vs. Risk scoring, and Monte Carlo sensitivity testing.
+5. **Independent Scoring & Scenario Engine (`src/where_to_next/analytics/`):** Scores Market Attractiveness (0-100) and Country Risk (0-100) separately before calculating Risk-Adjusted Attractiveness (RAA) and four-quadrant positioning. Weights live in YAML configs (`configs/`), never hardcoded in Python.
+6. **Interactive 5-Page Streamlit App (`app/`):** Regional Overview, Country Intelligence, Market Assessment, Scenario Lab, and Data & Methodology.
+7. **Executive Reporting (`src/where_to_next/reporting/`):** Generates an evidence-backed Regional Market Intelligence Brief in Markdown and PDF.
 
 ## Scope Boundary
 
-Macroeconomic screening (Level 1) narrows the shortlist; it does not replace commercial due diligence (Level 2). Before committing capital, any shortlisted country still requires industry sizing, household expenditure analysis, regulatory checks, logistics review, and competitor mapping.
+This repository delivers **Level 1 Macroeconomic Screening**. It narrows six ASEAN markets down to 1 or 2 priority candidates. Before committing expansion capital, shortlisted countries still need **Level 2 Commercial Due Diligence** (category sizing, household spending patterns, import tariffs, logistics costs, and local competitor mapping).
 
-## Repository Layout
-
-```text
-where-to-next/
-├── configs/                # Countries, indicator catalog, weights, scenarios, runtime settings
-├── docs/                   # Business charter, data dictionary, methodology, architecture
-├── sql/                    # DuckDB SQL models (staging, intermediate, marts)
-├── src/where_to_next/      # Ingestion, validation, warehouse, analytics, reporting
-├── notebooks/              # Step-by-step analysis notebooks
-├── app/                    # 5-page Streamlit intelligence application
-├── reports/                # Executive briefs and country profiles
-└── tests/                  # Unit, integration, and analytics tests
-```
-
-## Quick Start
+## Quick Start (Reproduce from Scratch)
 
 Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
@@ -44,14 +32,52 @@ Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 # 1. Install dependencies
 uv sync --extra dev
 
-# 2. Run test suite
-uv run pytest
+# 2. Pull live World Bank WDI and IMF WEO snapshots
+uv run python -m where_to_next.ingestion.world_bank
+uv run python -m where_to_next.ingestion.imf
 
-# 3. Check code style
-uv run ruff check src tests
+# 3. Build the DuckDB analytical warehouse
+uv run python -m where_to_next.warehouse.build
+
+# 4. Run tests and linter
+uv run pytest
+uv run ruff check src tests app
+
+# 5. Launch the 5-page Streamlit intelligence app
+uv run streamlit run app/Home.py
+
+# 6. Generate the executive brief (Markdown + PDF)
+uv run python -m where_to_next.reporting.executive_report
 ```
 
-Pipeline and Streamlit run commands will be expanded as each implementation phase lands.
+## Notebooks
+
+Run or inspect the analysis notebooks in order:
+
+1. `notebooks/01_data_exploration.ipynb`: Snapshot audit, SQL panel checks, coverage heatmap, and outlier review.
+2. `notebooks/02_economic_performance.ipynb`: Real GDP growth vs. volatility, inflation stability, and trade/FDI trends.
+3. `notebooks/03_country_benchmarking.ipynb`: Benchmarking against the Indonesia baseline and IMF WEO official projections.
+4. `notebooks/04_market_attractiveness.ipynb`: Dimension contributions, percentile vs. min-max normalization, Risk score, RAA, and 4-quadrant matrix.
+5. `notebooks/05_scenario_analysis.ipynb`: Balanced vs. Growth-Oriented vs. Risk-Averse rank shifts and 250-run Monte Carlo weight sensitivity.
+
+## Repository Structure
+
+```text
+where-to-next/
+├── .github/workflows/      # CI testing and monthly scheduled refresh
+├── app/                    # 5-page Streamlit app and shared Plotly components
+├── configs/                # Countries, indicators, weights, scenarios, settings
+├── docs/                   # Business requirements, data dictionary, methodology, architecture
+├── notebooks/              # 5 step-by-step analysis notebooks
+├── reports/executive/      # Generated regional intelligence brief (MD / PDF)
+├── sql/                    # DuckDB SQL models (staging, intermediate, marts)
+├── src/where_to_next/      # Ingestion, validation, warehouse, analytics, reporting
+├── tests/                  # Unit, integration, and analytics validation tests
+├── Makefile
+├── PROJECT_CHARTER.md
+├── pyproject.toml
+└── LICENSE
+```
 
 ## License
 

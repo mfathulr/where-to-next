@@ -1,0 +1,34 @@
+name: Scheduled Data Refresh
+
+on:
+  schedule:
+    # Monthly check on the 1st day of each month at 02:00 UTC
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
+
+jobs:
+  refresh-snapshots:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Ingest World Bank WDI snapshot
+        run: uv run python -m where_to_next.ingestion.world_bank
+
+      - name: Ingest IMF WEO snapshot
+        run: uv run python -m where_to_next.ingestion.imf
+
+      - name: Rebuild DuckDB warehouse and verify quality
+        run: |
+          uv run python -m where_to_next.warehouse.build
+          uv run python -c "from where_to_next.validation.quality_checks import run_quality_report; r = run_quality_report(); print('Schema valid:', r['schema_valid'], '| Completeness:', r['overall_completeness_pct'])"
