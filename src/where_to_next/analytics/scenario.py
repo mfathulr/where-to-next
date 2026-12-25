@@ -94,6 +94,14 @@ def run_weight_sensitivity_monte_carlo(
         .reset_index(drop=True)
     )
 
-    for col in ("mean_raa", "std_raa", "mean_rank", "rank_std", "top_2_prob_pct", "rank_1_prob_pct"):
+    round_cols = (
+        "mean_raa",
+        "std_raa",
+        "mean_rank",
+        "rank_std",
+        "top_2_prob_pct",
+        "rank_1_prob_pct",
+    )
+    for col in round_cols:
         summary[col] = summary[col].round(2)
     return summary

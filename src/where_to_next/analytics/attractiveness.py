@@ -67,14 +67,18 @@ def compute_market_attractiveness(
         else float(cfg["parameters"]["missing_data_penalty_per_missing_dim"])
     )
 
-    result = summary_df[["country_iso3", "country_name", "analysis_role", "overall_coverage_pct"]].copy()
+    result = summary_df[
+        ["country_iso3", "country_name", "analysis_role", "overall_coverage_pct"]
+    ].copy()
     dim_cols: list[str] = []
 
     for dim_name, indicator_specs in ATTRACTIVENESS_DIMENSIONS.items():
         norm_cols = []
         for col_name, inverse in indicator_specs:
             if col_name in summary_df.columns:
-                norm_cols.append(normalize_series(summary_df[col_name], method=method, inverse=inverse))
+                norm_cols.append(
+                    normalize_series(summary_df[col_name], method=method, inverse=inverse)
+                )
         dim_col = f"dim_{dim_name}"
         dim_cols.append(dim_col)
         if norm_cols:

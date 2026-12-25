@@ -149,7 +149,7 @@ class WorldBankClient:
                 if item is not None:
                     parsed.append(item)
         else:
-            with ThreadPoolExecutor(max_workers=6) as pool:
+            with ThreadPoolExecutor(max_workers=2) as pool:
                 futures = {pool.submit(_fetch_one, code): code for code in indicator_codes}
                 for fut in as_completed(futures):
                     item = fut.result()
@@ -198,7 +198,7 @@ class WorldBankClient:
                 source_last_updated[ind_code] = updated
                 all_rows.extend(rows)
         else:
-            with ThreadPoolExecutor(max_workers=6) as pool:
+            with ThreadPoolExecutor(max_workers=2) as pool:
                 futures = {pool.submit(_fetch_one, code): code for code in indicator_codes}
                 for fut in as_completed(futures):
                     ind_code, updated, rows = fut.result()

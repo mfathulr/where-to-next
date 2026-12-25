@@ -72,7 +72,10 @@ def compute_window_summary(
     df["inflation_volatility_pct"] = _agg("FP.CPI.TOTL.ZG", "std")
     df["inflation_max_pct"] = _agg("FP.CPI.TOTL.ZG", "max")
     df["inflation_years_above_threshold"] = (
-        _count_above("FP.CPI.TOTL.ZG", inflation_alert_threshold).reindex(df.index).fillna(0).astype(int)
+        _count_above("FP.CPI.TOTL.ZG", inflation_alert_threshold)
+        .reindex(df.index)
+        .fillna(0)
+        .astype(int)
     )
 
     df["unemployment_avg_pct"] = _agg("SL.UEM.TOTL.ZS", "mean")
