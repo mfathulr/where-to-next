@@ -3,12 +3,10 @@ import {
   BarChart3,
   Compass,
   Database,
-  Github,
   Globe2,
-  Moon,
   SlidersHorizontal,
-  Sun,
 } from "lucide-react";
+import { HeaderActions } from "./components/HeaderActions";
 import { computeMarketAssessment, computeWindowSummary } from "./lib/scoring";
 import type { MarketIntelligenceBundle, NormalizationMethod } from "./types/data";
 
@@ -131,40 +129,12 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden md:block tabular-nums text-xs text-slate-300 mr-2">
-              Window {startYear}-{endYear} · IMF 2026-2030 · 6 markets
-            </div>
-
-            <a
-              href="https://github.com/mfathulr/where-to-next"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Open GitHub repository"
-              className="w-8 h-8 rounded-lg inline-flex items-center justify-center bg-white/10 hover:bg-white/15 border border-white/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              <Github className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setIsDark((prev) => !prev)}
-              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium bg-white/10 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            >
-              {isDark ? (
-                <>
-                  <Sun className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-                  <span className="hidden sm:inline">Light</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
-                  <span className="hidden sm:inline">Dark</span>
-                </>
-              )}
-            </button>
-          </div>
+          <HeaderActions
+            metaText={`Window ${startYear}-${endYear} · IMF 2026-2030 · 6 markets`}
+            githubUrl="https://github.com/mfathulr/where-to-next"
+            isDark={isDark}
+            onToggleTheme={() => setIsDark((prev) => !prev)}
+          />
         </div>
 
         {/* Tier 2: Horizontal Navigation Tabs */}

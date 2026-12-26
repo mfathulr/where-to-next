@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 interface PageHeaderProps {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   rightControl?: ReactNode;
 }
 
@@ -13,7 +13,11 @@ export function PageHeader({ title, subtitle, rightControl }: PageHeaderProps) {
         <h1 className="text-lg font-semibold tracking-tight text-[var(--app-ink-primary)]">
           {title}
         </h1>
-        <p className="mt-0.5 text-xs text-[var(--app-ink-muted)] max-w-2xl">{subtitle}</p>
+        {subtitle && (
+          <p className="mt-0.5 text-xs text-[var(--app-ink-muted)] tabular-nums max-w-2xl">
+            {subtitle}
+          </p>
+        )}
       </div>
       {rightControl && <div className="shrink-0">{rightControl}</div>}
     </div>
