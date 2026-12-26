@@ -1,12 +1,12 @@
 import type { AttractivenessDim, RiskDim } from "../types/data";
 
 export const COUNTRY_COLORS: Record<string, string> = {
-  Indonesia: "#0F5132",
-  Vietnam: "#C2410C",
-  Singapore: "#1D4ED8",
-  Malaysia: "#0E7490",
-  Thailand: "#A16207",
-  Philippines: "#6D28D9",
+  Indonesia: "#047857",
+  Vietnam: "#d97706",
+  Singapore: "#2563eb",
+  Malaysia: "#0891b2",
+  Thailand: "#9333ea",
+  Philippines: "#dc2626",
 };
 
 export const DIMENSION_LABELS: Record<AttractivenessDim, string> = {
@@ -19,12 +19,12 @@ export const DIMENSION_LABELS: Record<AttractivenessDim, string> = {
 };
 
 export const DIMENSION_COLORS: Record<AttractivenessDim, string> = {
-  market_size: "#0F5132",
-  economic_growth: "#C2410C",
-  purchasing_power: "#1D4ED8",
-  demographic_potential: "#0E7490",
-  trade_investment: "#A16207",
-  digital_readiness: "#6D28D9",
+  market_size: "#1d4ed8",
+  economic_growth: "#047857",
+  purchasing_power: "#0891b2",
+  demographic_potential: "#d97706",
+  trade_investment: "#6366f1",
+  digital_readiness: "#64748b",
 };
 
 export const RISK_LABELS: Record<RiskDim, string> = {
@@ -35,16 +35,19 @@ export const RISK_LABELS: Record<RiskDim, string> = {
   external_balance_risk: "External balance risk",
 };
 
-export function quadrantBadgeClass(quadrant: string): string {
+export function quadrantBadgeStyle(quadrant: string): {
+  color: string;
+  backgroundColor: string;
+} {
   switch (quadrant) {
     case "Strong Candidate":
-      return "bg-emerald-50 text-emerald-800 border-emerald-200";
+      return { color: "var(--app-good)", backgroundColor: "var(--app-good-soft)" };
     case "High Potential, Risky":
-      return "bg-amber-50 text-amber-800 border-amber-200";
+      return { color: "var(--app-warn)", backgroundColor: "var(--app-warn-soft)" };
     case "Stable but Limited":
-      return "bg-slate-100 text-slate-700 border-slate-200";
+      return { color: "var(--app-ink-secondary)", backgroundColor: "var(--app-surface-subtle)" };
     default:
-      return "bg-rose-50 text-rose-800 border-rose-200";
+      return { color: "var(--app-alert)", backgroundColor: "var(--app-alert-soft)" };
   }
 }
 

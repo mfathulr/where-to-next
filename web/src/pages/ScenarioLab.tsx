@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import type { EChartsOption } from "echarts";
 import { EChart } from "../components/EChart";
-import { COUNTRY_COLORS, DIMENSION_LABELS, fmtNum, quadrantBadgeClass } from "../lib/palette";
+import { PageHeader } from "../components/PageHeader";
+import { COUNTRY_COLORS, DIMENSION_LABELS, fmtNum, quadrantBadgeStyle } from "../lib/palette";
 import {
   computeMarketAssessment,
   runMonteCarloSensitivity,
   runScenarioComparison,
 } from "../lib/scoring";
+import { getChartTheme } from "../theme";
 import type {
   AttractivenessDim,
   AttractivenessWeights,
@@ -19,6 +21,7 @@ interface Props {
   bundle: MarketIntelligenceBundle;
   summaries: CountryWindowSummary[];
   method: NormalizationMethod;
+  isDark: boolean;
   onChangeMethod: (m: NormalizationMethod) => void;
 }
 
@@ -31,7 +34,8 @@ const DIMS: AttractivenessDim[] = [
   "digital_readiness",
 ];
 
-export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props) {
+export function ScenarioLab({ bundle, summaries, method, isDark, onChangeMethod }: Props) {
+  const ct = useMemo(() => getChartTheme(isDark), [isDark]);
   const [activePreset, setActivePreset] = useState<string>("balanced");
   const [weights, setWeights] = useState<AttractivenessWeights>(() => ({
     ...bundle.scenarios.balanced.weights,
@@ -52,7 +56,7 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
     if (totalWeight === 0) return;
     const raw = DIMS.map((d) => (weights[d] / totalWeight) * 100);
     const floored = raw.map((v) => Math.floor(v));
-    let remainder = 100 - floored.reduce((a, b) => a + b, 0);
+    const remainder = 100 - floored.reduce((a, b) => a + b, 0);
     const order = raw
       .map((v, idx) => ({ idx, frac: v - floored[idx] }))
       .sort((a, b) => b.frac - a.frac);
@@ -79,8 +83,7 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
   }, [summaries, weights, bundle, method, isValid]);
 
   const scenarioRows = useMemo(
-    () =>
-      runScenarioComparison(summaries, bundle, method, isValid ? weights : undefined),
+    () => runScenarioComparison(summaries, bundle, method, isValid ? weights : undefined),
     [summaries, bundle, method, weights, isValid],
   );
 
@@ -93,10 +96,20 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
     const scenarioNames = Array.from(new Set(scenarioRows.map((r) => r.scenario)));
     const countryNames = summaries.map((s) => s.country_name);
     return {
-      tooltip: { trigger: "axis" },
-      legend: { bottom: 0, textStyle: { color: "#475569", fontSize: 12 } },
+      tooltip: {
+        trigger: "axis",
+        backgroundColor: ct.tooltipBg,
+        borderColor: ct.tooltipBorder,
+        textStyle: { color: ct.tooltipText, fontSize: 12 },
+      },
+      legend: { bottom: 0, textStyle: { color: ct.textMuted, fontSize: 12 } },
       grid: { left: 48, right: 24, top: 24, bottom: 48 },
-      xAxis: { type: "category", data: scenarioNames },
+      xAxis: {
+        type: "category",
+        data: scenarioNames,
+        axisLine: { lineStyle: { color: ct.axisLine } },
+        axisLabel: { color: ct.textPrimary, fontSize: 12 },
+      },
       yAxis: {
         type: "value",
         inverse: true,
@@ -104,81 +117,98 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
         max: summaries.length,
         interval: 1,
         name: "Rank",
-        splitLine: { lineStyle: { color: "#E2E8F0" } },
+        nameTextStyle: { color: ct.textMuted, fontSize: 11 },
+        axisLabel: { color: ct.textMuted, fontFamily: "IBM Plex Mono", fontSize: 11 },
+        splitLine: { lineStyle: { color: ct.gridLine } },
       },
       series: countryNames.map((cname) => ({
         name: cname,
         type: "line",
         symbolSize: 9,
-        lineStyle: { width: 2.5, color: COUNTRY_COLORS[cname] ?? "#0F5132" },
-        itemStyle: { color: COUNTRY_COLORS[cname] ?? "#0F5132" },
+        lineStyle: { width: 2.5, color: COUNTRY_COLORS[cname] ?? ct.accent },
+        itemStyle: { color: COUNTRY_COLORS[cname] ?? ct.accent },
         data: scenarioNames.map((sc) => {
           const match = scenarioRows.find((r) => r.scenario === sc && r.country_name === cname);
           return match ? match.raa_rank : null;
         }),
       })),
     };
-  }, [scenarioRows, summaries]);
+  }, [scenarioRows, summaries, ct]);
 
   const mcBarOption: EChartsOption = useMemo(() => {
     const ordered = [...mcRows].sort((a, b) => a.top_2_prob_pct - b.top_2_prob_pct);
     return {
-      tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        backgroundColor: ct.tooltipBg,
+        borderColor: ct.tooltipBorder,
+        textStyle: { color: ct.tooltipText, fontSize: 12 },
+      },
       grid: { left: 96, right: 48, top: 16, bottom: 28 },
       xAxis: {
         type: "value",
         max: 100,
         name: "%",
-        splitLine: { lineStyle: { color: "#E2E8F0" } },
+        nameTextStyle: { color: ct.textMuted, fontSize: 11 },
+        axisLabel: { color: ct.textMuted, fontFamily: "IBM Plex Mono", fontSize: 11 },
+        splitLine: { lineStyle: { color: ct.gridLine } },
       },
-      yAxis: { type: "category", data: ordered.map((r) => r.country_name) },
+      yAxis: {
+        type: "category",
+        data: ordered.map((r) => r.country_name),
+        axisLine: { lineStyle: { color: ct.axisLine } },
+        axisLabel: { color: ct.textPrimary, fontSize: 12 },
+      },
       series: [
         {
           type: "bar",
-          barMaxWidth: 22,
+          barMaxWidth: 20,
           data: ordered.map((r) => ({
             value: r.top_2_prob_pct,
             itemStyle: {
-              color: r.top_2_prob_pct >= 50 ? "#0F5132" : "#94A3B8",
+              color: r.top_2_prob_pct >= 50 ? ct.good : ct.neutralBar,
               borderRadius: [0, 3, 3, 0],
             },
           })),
-          label: { show: true, position: "right", formatter: "{c}%", fontFamily: "IBM Plex Mono" },
+          label: {
+            show: true,
+            position: "right",
+            formatter: "{c}%",
+            color: ct.textPrimary,
+            fontFamily: "IBM Plex Mono",
+          },
         },
       ],
     };
-  }, [mcRows]);
+  }, [mcRows, ct]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b border-[#DDE3EA] pb-5">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Scenario Lab</h1>
-          <p className="mt-1 text-sm text-slate-600 max-w-2xl">
-            Test how expansion priorities shift under different corporate strategies. Adjusting
-            weights changes company preferences, not country fundamentals.
-          </p>
-        </div>
+      <PageHeader
+        title="Scenario Lab"
+        subtitle="Test how expansion priorities shift under different corporate strategies without altering underlying risk fundamentals"
+        rightControl={
+          <div className="inline-flex rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1 text-xs">
+            {(["percentile", "min_max"] as NormalizationMethod[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => onChangeMethod(m)}
+                className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                  method === m
+                    ? "bg-[var(--app-accent)] text-white font-medium"
+                    : "text-[var(--app-ink-secondary)] hover:text-[var(--app-ink-primary)]"
+                }`}
+              >
+                {m === "percentile" ? "Percentile" : "Min-Max"}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
-        <div className="inline-flex rounded-md border border-[#DDE3EA] bg-white p-1 text-sm">
-          {(["percentile", "min_max"] as NormalizationMethod[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => onChangeMethod(m)}
-              className={`px-3 py-1 rounded transition-colors cursor-pointer ${
-                method === m
-                  ? "bg-[#0F5132] text-white font-medium"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              {m === "percentile" ? "Percentile" : "Min-Max"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="bg-white border border-[#DDE3EA] rounded-md p-5 space-y-5">
+      <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {Object.entries(bundle.scenarios).map(([key, spec]) => (
@@ -186,10 +216,10 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
                 key={key}
                 type="button"
                 onClick={() => applyPreset(key)}
-                className={`min-h-[40px] px-3.5 py-2 text-sm rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] ${
+                className={`px-3.5 py-2 text-xs rounded-lg border transition-colors cursor-pointer ${
                   activePreset === key
-                    ? "bg-[#0F5132] text-white border-[#0F5132] font-medium"
-                    : "bg-white text-slate-700 border-[#DDE3EA] hover:bg-slate-50"
+                    ? "bg-[var(--app-accent)] text-white border-transparent font-medium"
+                    : "bg-[var(--app-bg)] text-[var(--app-ink-secondary)] border-[var(--app-border)] hover:text-[var(--app-ink-primary)]"
                 }`}
               >
                 {spec.label}
@@ -199,11 +229,12 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
 
           <div className="flex items-center gap-3">
             <span
-              className={`text-sm font-num font-semibold px-2.5 py-1 rounded border ${
+              className="text-xs tabular-nums font-semibold px-2.5 py-1 rounded"
+              style={
                 isValid
-                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                  : "bg-amber-50 text-amber-800 border-amber-200"
-              }`}
+                  ? { color: "var(--app-good)", backgroundColor: "var(--app-good-soft)" }
+                  : { color: "var(--app-warn)", backgroundColor: "var(--app-warn-soft)" }
+              }
             >
               Total: {totalWeight}%
             </span>
@@ -211,7 +242,7 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
               <button
                 type="button"
                 onClick={normalizeWeightsTo100}
-                className="text-xs font-medium px-3 py-1.5 rounded bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
+                className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--app-accent)] text-white cursor-pointer"
               >
                 Rebalance to 100%
               </button>
@@ -222,11 +253,13 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
           {DIMS.map((dim) => (
             <div key={dim} className="space-y-1">
-              <div className="flex justify-between text-sm">
-                <label htmlFor={`w-${dim}`} className="text-slate-700 font-medium">
+              <div className="flex justify-between text-xs">
+                <label htmlFor={`w-${dim}`} className="text-[var(--app-ink-secondary)] font-medium">
                   {DIMENSION_LABELS[dim]}
                 </label>
-                <span className="font-num font-semibold text-slate-900">{weights[dim]}%</span>
+                <span className="tabular-nums font-semibold text-[var(--app-ink-primary)]">
+                  {weights[dim]}%
+                </span>
               </div>
               <input
                 id={`w-${dim}`}
@@ -239,7 +272,7 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
                   setActivePreset("custom");
                   setWeights((prev) => ({ ...prev, [dim]: Number(e.target.value) }));
                 }}
-                className="w-full accent-[#0F5132] cursor-pointer"
+                className="w-full accent-[var(--app-accent)] cursor-pointer"
               />
             </div>
           ))}
@@ -247,39 +280,37 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white border border-[#DDE3EA] rounded-md p-5">
-          <h2 className="text-base font-semibold text-slate-900 mb-1">
-            Rank Shift Across Strategy Profiles
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
+          <h2 className="text-sm font-semibold text-[var(--app-ink-primary)] mb-1">
+            Rank shift across strategy profiles
           </h2>
-          <p className="text-xs text-slate-500 mb-3">
-            Rank 1 sits at the top. Flat horizontal lines indicate countries whose priority holds
-            steady regardless of strategy profile.
+          <p className="text-xs text-[var(--app-ink-muted)] mb-3">
+            Rank 1 sits at the top. Flat horizontal lines indicate stable priority across strategies
           </p>
-          <EChart option={bumpOption} height={340} />
+          <EChart option={bumpOption} height={330} />
         </div>
 
-        <div className="bg-white border border-[#DDE3EA] rounded-md p-5">
-          <h2 className="text-base font-semibold text-slate-900 mb-1">
-            Monte Carlo Top-2 Probability (250 Random Draws)
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
+          <h2 className="text-sm font-semibold text-[var(--app-ink-primary)] mb-1">
+            Monte Carlo Top-2 probability (250 draws)
           </h2>
-          <p className="text-xs text-slate-500 mb-3">
-            Share of random Dirichlet weight combinations where each country finishes in the Top 2
-            expansion slots.
+          <p className="text-xs text-[var(--app-ink-muted)] mb-3">
+            Share of random Dirichlet weight draws where each country finishes in the Top 2
           </p>
-          <EChart option={mcBarOption} height={340} />
+          <EChart option={mcBarOption} height={330} />
         </div>
       </div>
 
       {isValid && (
-        <div className="bg-white border border-[#DDE3EA] rounded-md overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#DDE3EA]">
-            <h2 className="text-base font-semibold text-slate-900">
-              Active Custom Configuration Result
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-[var(--app-border)]">
+            <h2 className="text-sm font-semibold text-[var(--app-ink-primary)]">
+              Active custom configuration result
             </h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-600 border-b border-[#DDE3EA]">
+              <thead className="bg-[var(--app-surface-subtle)] text-[var(--app-ink-secondary)] border-b border-[var(--app-border)]">
                 <tr>
                   <th className="py-2.5 px-4 font-medium">Rank</th>
                   <th className="py-2.5 px-4 font-medium">Country</th>
@@ -289,21 +320,24 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
                   <th className="py-2.5 px-4 font-medium">Quadrant</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--app-border)]">
                 {customAssessed.map((r) => (
-                  <tr key={r.country_iso3} className="hover:bg-slate-50/70">
-                    <td className="py-2.5 px-4 font-num font-semibold">#{r.raa_rank}</td>
-                    <td className="py-2.5 px-4 font-medium text-slate-900">{r.country_name}</td>
-                    <td className="py-2.5 px-4 text-right font-num">
+                  <tr key={r.country_iso3} className="hover:bg-[var(--app-surface-subtle)]">
+                    <td className="py-2.5 px-4 tabular-nums font-semibold">#{r.raa_rank}</td>
+                    <td className="py-2.5 px-4 font-medium">{r.country_name}</td>
+                    <td className="py-2.5 px-4 text-right tabular-nums">
                       {fmtNum(r.attractiveness_score, 2)}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-num">{fmtNum(r.risk_score, 2)}</td>
-                    <td className="py-2.5 px-4 text-right font-num font-semibold">
+                    <td className="py-2.5 px-4 text-right tabular-nums">
+                      {fmtNum(r.risk_score, 2)}
+                    </td>
+                    <td className="py-2.5 px-4 text-right tabular-nums font-semibold">
                       {fmtNum(r.raa_score, 2)}
                     </td>
                     <td className="py-2.5 px-4">
                       <span
-                        className={`inline-block px-2 py-0.5 text-xs font-medium rounded border ${quadrantBadgeClass(r.quadrant)}`}
+                        className="inline-block px-2 py-0.5 text-xs font-medium rounded"
+                        style={quadrantBadgeStyle(r.quadrant)}
                       >
                         {r.quadrant}
                       </span>
@@ -316,37 +350,37 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
         </div>
       )}
 
-      <div className="bg-white border border-[#DDE3EA] rounded-md overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#DDE3EA]">
-          <h2 className="text-base font-semibold text-slate-900">
-            Monte Carlo Rank Stability Table (Seed = 42, 250 Draws)
+      <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[var(--app-border)]">
+          <h2 className="text-sm font-semibold text-[var(--app-ink-primary)]">
+            Monte Carlo rank stability table (Seed = 42, 250 draws)
           </h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-600 border-b border-[#DDE3EA]">
+            <thead className="bg-[var(--app-surface-subtle)] text-[var(--app-ink-secondary)] border-b border-[var(--app-border)]">
               <tr>
                 <th className="py-2.5 px-4 font-medium">Country</th>
-                <th className="py-2.5 px-4 font-medium text-right">Mean Rank</th>
+                <th className="py-2.5 px-4 font-medium text-right">Mean rank</th>
                 <th className="py-2.5 px-4 font-medium text-right">Rank StdDev</th>
                 <th className="py-2.5 px-4 font-medium text-right">Best</th>
                 <th className="py-2.5 px-4 font-medium text-right">Worst</th>
-                <th className="py-2.5 px-4 font-medium text-right">Rank #1 Prob</th>
-                <th className="py-2.5 px-4 font-medium text-right">Top-2 Prob</th>
+                <th className="py-2.5 px-4 font-medium text-right">Rank #1 prob</th>
+                <th className="py-2.5 px-4 font-medium text-right">Top-2 prob</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--app-border)]">
               {mcRows.map((r) => (
-                <tr key={r.country_iso3} className="hover:bg-slate-50/70">
-                  <td className="py-2.5 px-4 font-medium text-slate-900">{r.country_name}</td>
-                  <td className="py-2.5 px-4 text-right font-num">{fmtNum(r.mean_rank, 2)}</td>
-                  <td className="py-2.5 px-4 text-right font-num">{fmtNum(r.rank_std, 2)}</td>
-                  <td className="py-2.5 px-4 text-right font-num">#{r.best_rank}</td>
-                  <td className="py-2.5 px-4 text-right font-num">#{r.worst_rank}</td>
-                  <td className="py-2.5 px-4 text-right font-num">
+                <tr key={r.country_iso3} className="hover:bg-[var(--app-surface-subtle)]">
+                  <td className="py-2.5 px-4 font-medium">{r.country_name}</td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">{fmtNum(r.mean_rank, 2)}</td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">{fmtNum(r.rank_std, 2)}</td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">#{r.best_rank}</td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">#{r.worst_rank}</td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">
                     {fmtNum(r.rank_1_prob_pct, 1, "%")}
                   </td>
-                  <td className="py-2.5 px-4 text-right font-num font-semibold text-emerald-800">
+                  <td className="py-2.5 px-4 text-right tabular-nums font-semibold text-[var(--app-good)]">
                     {fmtNum(r.top_2_prob_pct, 1, "%")}
                   </td>
                 </tr>
