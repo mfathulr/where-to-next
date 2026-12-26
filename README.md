@@ -17,8 +17,8 @@ Putting GDP and inflation side by side on a dashboard rarely settles a market-en
 3. **Automated Data Quality (`src/where_to_next/validation/`):** Enforces Pandera schemas, primary-key uniqueness, observation coverage tracking, and conservative IQR outlier flagging.
 4. **Step-by-Step Analysis Notebooks (`notebooks/`):** Five Jupyter notebooks (written in natural Bahasa Indonesia with English technical terms) walk through data quality, economic performance, Indonesia-baseline benchmarking, Attractiveness vs. Risk scoring, and Monte Carlo sensitivity testing.
 5. **Independent Scoring & Scenario Engine (`src/where_to_next/analytics/`):** Scores Market Attractiveness (0-100) and Country Risk (0-100) separately before calculating Risk-Adjusted Attractiveness (RAA) and four-quadrant positioning. Weights live in YAML configs (`configs/`), never hardcoded in Python.
-6. **Interactive 5-Page Streamlit App (`app/`):** Regional Overview, Country Intelligence, Market Assessment, Scenario Lab, and Data & Methodology.
-7. **Executive Reporting (`src/where_to_next/reporting/`):** Generates an evidence-backed Regional Market Intelligence Brief in Markdown and PDF.
+6. **Modern Web App (`web/`):** Built with React 19, Vite, Tailwind CSS v4, and Apache ECharts across five views (Regional Overview, Country Intelligence, Market Assessment, Scenario Lab, and Data & Methodology). Reads a static JSON bundle exported from DuckDB (`where_to_next.export.web_data`) and runs scoring and Monte Carlo sensitivity directly in the browser with zero backend latency.
+7. **Executive Reporting (`src/where_to_next/reporting/`):** Generates an evidence-backed Regional Market Intelligence Brief (Markdown + PDF), six country profiles, and a 10-slide presentation deck.
 
 ## Scope Boundary
 
@@ -43,11 +43,13 @@ uv run python -m where_to_next.warehouse.build
 uv run pytest
 uv run ruff check src tests app
 
-# 5. Launch the 5-page Streamlit intelligence app
-uv run streamlit run app/Home.py
+# 5. Export DuckDB bundle and launch the React + Vite + ECharts web app
+uv run python -m where_to_next.export.web_data
+cd web && npm install && npm run dev
 
-# 6. Generate the executive brief (Markdown + PDF)
+# 6. Generate the executive brief (Markdown + PDF), country profiles, and deck
 uv run python -m where_to_next.reporting.executive_report
+uv run python -m where_to_next.reporting.country_profiles
 ```
 
 ## Notebooks

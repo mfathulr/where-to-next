@@ -1,18 +1,22 @@
 # Application Design
 
-The Streamlit application (`app/Home.py` + `app/pages/`) is a thin interactive interface over the DuckDB warehouse and the Python analytics package.
+The primary interactive interface lives in `web/` and is built with **React 19 + Vite + TypeScript + Tailwind CSS v4 + Apache ECharts**.
 
-## Design Rules
+## Architecture Choice: Static JSON Bundle from DuckDB
 
-- **No business logic in UI code:** All window aggregations, normalizations, scoring, and Monte Carlo simulations live in `src/where_to_next/analytics/`. Pages import those functions directly.
-- **Consistent visual language:** ASEAN-6 countries keep fixed colors across all charts (`app/components/charts.py`), so Indonesia, Vietnam, Singapore, Malaysia, Thailand, and the Philippines are instantly recognizable from page to page.
-- **Auditability in the interface:** Every assessment table displays `overall_coverage_pct` and `fiscal_debt_source`, while `05_Data_Methodology.py` shows exact ingestion timestamps and a full coverage heatmap.
+Rather than running a separate FastAPI backend for a 6-country macroeconomic dataset, `src/where_to_next/export/web_data.py` exports the DuckDB analytical tables and YAML configurations into `web/public/data/market_intelligence.json` (~860 KB).
 
-## Page Map
+The React client mirrors the Python scoring and sensitivity math in `web/src/lib/scoring.ts`:
+- Changing the observation window (2005 to 2024) recalculates averages, growth volatility, and coverage immediately.
+- Toggling `Percentile` vs. `Min-Max` updates the four-quadrant matrix and dimension contribution bars in real time.
+- Adjusting Scenario Lab sliders runs custom Attractiveness weights and 250-draw seeded Monte Carlo sensitivity right in the browser with zero network lag.
 
-1. `Home.py`: Executive framing, decision question, live freshness table, and Level 1 vs. Level 2 scope reminder.
-2. `01_Regional_Overview.py`: Dynamic year window slider, regional KPIs, PPP vs. GDP growth scatter, growth volatility error bars, and inflation band comparison.
-3. `02_Country_Intelligence.py`: Country selector, historical World Bank indicator explorer, and IMF WEO historical vs. official projection comparison.
-4. `03_Market_Assessment.py`: Four-quadrant Attractiveness vs. Risk positioning matrix, RAA ranking bar chart, dimension contribution breakdown, and normalization toggle.
-5. `04_Scenario_Lab.py`: Preset strategy selector, custom weight sliders (enforced 100% total), cross-strategy rank-shift chart, and 250-run Monte Carlo sensitivity table.
-6. `05_Data_Methodology.py`: Snapshot metadata, coverage heatmap, full indicator dictionary, and active YAML weights.
+## Five Views
+
+1. **Regional Overview:** Observation window controls, regional KPIs, PPP vs. real GDP growth bubble chart, growth vs. volatility bar chart, CPI vs. 4% comfort ceiling, and comparison table.
+2. **Country Intelligence:** ASEAN-6 switcher, baseline ratios vs. Indonesia, World Bank historical indicator explorer, and IMF WEO historical vs. 5-year official projection charts.
+3. **Market Assessment:** Four-quadrant Strategic Positioning Matrix, RAA ranking bar chart, dimension contribution stacked bar, normalization toggle, and full coverage/fiscal debt transparency table.
+4. **Scenario Lab:** Strategy profile presets (Balanced, Growth-Oriented, Risk-Averse), six custom weight sliders with 100% rebalance button, cross-strategy rank shift chart, and 250-run Monte Carlo Top-2 probability chart and stability table.
+5. **Data & Methodology:** Snapshot freshness manifest, 22x6 observation coverage heatmap, and searchable indicator dictionary.
+
+A lightweight Streamlit prototype also remains under `app/` for Python-only environments.
