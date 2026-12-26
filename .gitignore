@@ -75,6 +75,7 @@ reports/generated/
 # Frontend build artifacts
 web/node_modules/
 web/dist/
+.wrangler/
 
 # OS & IDE
 .DS_Store
