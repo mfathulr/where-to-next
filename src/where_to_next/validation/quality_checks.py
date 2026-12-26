@@ -13,8 +13,10 @@ from where_to_next.validation.schemas import (
     world_bank_observations_schema,
 )
 from where_to_next.warehouse.queries import (
+    get_countries,
     get_country_coverage,
     get_imf_outlook,
+    get_indicators,
     get_ingestion_metadata,
     get_macro_panel,
 )
@@ -102,6 +104,8 @@ def run_quality_report(db_path: Path | None = None) -> dict[str, Any]:
     imf = get_imf_outlook(db_path=db_path)
     coverage = get_country_coverage(db_path=db_path)
     metadata = get_ingestion_metadata(db_path=db_path)
+    countries_df = get_countries(db_path=db_path)
+    indicators_df = get_indicators(db_path=db_path)
 
     world_bank_observations_schema.validate(panel)
     if not imf.empty:
@@ -110,6 +114,19 @@ def run_quality_report(db_path: Path | None = None) -> dict[str, Any]:
     duplicate_count = int(panel.duplicated(subset=["country_iso3", "indicator_code", "year"]).sum())
     observed_iso3 = set(panel["country_iso3"].unique())
     missing_countries = sorted(expected_iso3 - observed_iso3)
+
+    hygiene_issues: list[str] = []
+    for df_check, col in [
+        (countries_df, "analysis_role"),
+        (countries_df, "income_level"),
+        (indicators_df, "category_label"),
+        (indicators_df, "unit_label"),
+    ]:
+        vals = [str(v) for v in df_check[col].dropna().unique()]
+        if any(v != v.strip() for v in vals):
+            hygiene_issues.append(f"Leading/trailing whitespace in {col}")
+        if len({v.lower() for v in vals}) != len(vals):
+            hygiene_issues.append(f"Inconsistent capitalization in {col}")
 
     gaps_df = check_year_continuity(panel, start_year=start_year, end_year=end_year)
     outliers_df = detect_outliers_iqr(panel, multiplier=3.0)
@@ -126,6 +143,7 @@ def run_quality_report(db_path: Path | None = None) -> dict[str, Any]:
 
     return {
         "schema_valid": True,
+        "category_hygiene_issues": hygiene_issues,
         "analysis_window": f"{start_year}-{end_year}",
         "total_panel_rows": int(len(panel)),
         "total_imf_rows": int(len(imf)),

@@ -201,36 +201,39 @@ def build_executive_pptx(output_path: Path | None = None) -> Path:
     p3.font.color.rgb = INK_MUTED
     p3.space_before = Pt(24)
 
-    # Slide 2: Executive Summary
+    # Slide 2: Situation -> Complication -> Resolution
     s2 = prs.slides.add_slide(blank)
     _style_slide_bg(s2)
     _add_header(
         s2,
-        "Executive Takeaway",
-        f"Screening shortlist for a 3 to 5 year regional expansion budget ({window_label})",
+        "Executive Summary: Situation, Complication & Resolution",
+        f"Strategic framing for a 3 to 5 year ASEAN-6 expansion budget ({window_label})",
     )
     _add_bullets(
         s2,
         [
             (
-                f"Top candidate: {top1['country_name']} leads the Balanced RAA ranking "
-                f"({top1['raa_score']:.1f}, Attractiveness {top1['attractiveness_score']:.1f}, "
-                f"Risk {top1['risk_score']:.1f}) and holds rank #1 across all three presets."
+                "Situation: A regional consumer goods and digital commerce business based in "
+                "Indonesia plans to enter 1 to 2 additional Southeast Asian markets over the next "
+                "3 to 5 years with finite capital."
             ),
             (
-                f"Second benchmark: {top2['country_name']} ranks #2 under Balanced settings "
-                f"(RAA {top2['raa_score']:.1f}), while Singapore shows the highest raw "
-                "attractiveness driven by purchasing power and trade openness."
+                f"Complication: Headline GDP growth alone misleads. While "
+                f"{fastest['country_name']} leads 10-year growth "
+                f"({_fmt(fastest['gdp_growth_avg_pct'], '%')}), high-growth markets can carry "
+                "sharp volatility or inflation pressure, whereas wealthier markets have smaller "
+                "consumer scale."
             ),
             (
-                f"Growth vs. stability: {fastest['country_name']} delivered the fastest 10-year "
-                f"real GDP growth ({_fmt(fastest['gdp_growth_avg_pct'], '%')}), while "
-                f"{safest['country_name']} posted the lowest composite macro risk "
-                f"({safest['risk_score']:.1f}/100)."
+                f"Resolution: Scoring Market Attractiveness and Country Risk separately narrows "
+                f"the shortlist to {top1['country_name']} (RAA {top1['raa_score']:.1f}, rank #1 "
+                f"across all three strategies) as primary candidate, with {top2['country_name']} "
+                f"(RAA {top2['raa_score']:.1f}) as benchmark. {safest['country_name']} posts the "
+                f"lowest macro risk ({safest['risk_score']:.1f}/100)."
             ),
             (
-                "Recommended decision: Advance top 1 to 2 candidates into Level 2 commercial due "
-                "diligence (category sizing, tariffs, logistics, and local competition)."
+                "Decision gate: Approve Level 2 commercial due diligence (category sizing, "
+                "tariffs, logistics, and local competition) before capital commitment."
             ),
         ],
     )

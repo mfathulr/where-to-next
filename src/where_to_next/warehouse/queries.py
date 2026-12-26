@@ -18,6 +18,13 @@ def get_countries(db_path: Path | None = None) -> pd.DataFrame:
     return query_df("SELECT * FROM stg_countries ORDER BY is_baseline DESC, country_name", db_path)
 
 
+def get_indicators(db_path: Path | None = None) -> pd.DataFrame:
+    return query_df(
+        "SELECT * FROM stg_indicators ORDER BY category_label, indicator_name",
+        db_path,
+    )
+
+
 def get_macro_panel(
     start_year: int | None = None,
     end_year: int | None = None,

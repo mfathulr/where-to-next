@@ -23,6 +23,7 @@ from where_to_next.warehouse.queries import (
     get_countries,
     get_country_coverage,
     get_imf_outlook,
+    get_indicators,
     get_ingestion_metadata,
     get_macro_panel,
 )
@@ -58,7 +59,44 @@ def export_web_bundle(output_path: Path | None = None) -> Path:
     imf = get_imf_outlook()
     coverage = get_country_coverage()
     countries = get_countries()
+    indicators_df = get_indicators()
     metadata = get_ingestion_metadata()
+
+    source_labels = {
+        "world_bank_wdi": "World Bank WDI",
+        "imf_weo": "IMF World Economic Outlook",
+    }
+    if not metadata.empty:
+        metadata = metadata.copy()
+        metadata["source_label"] = metadata["source"].map(lambda s: source_labels.get(s, s))
+
+    indicators_out = (
+        _clean_records(
+            indicators_df.rename(
+                columns={
+                    "indicator_code": "code",
+                    "indicator_name": "name",
+                    "analyst_note": "note",
+                }
+            )[
+                [
+                    "code",
+                    "name",
+                    "category",
+                    "category_label",
+                    "unit",
+                    "unit_label",
+                    "direction",
+                    "scoring_group",
+                    "scoring_group_label",
+                    "dimension",
+                    "note",
+                ]
+            ]
+        )
+        if not indicators_df.empty
+        else flatten_world_bank_indicators()
+    )
 
     # Keep only the columns the web client needs to keep the JSON lean and fast.
     panel_lean = panel[
@@ -91,7 +129,7 @@ def export_web_bundle(output_path: Path | None = None) -> Path:
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "settings": load_settings(),
         "countries": _clean_records(countries) if not countries.empty else load_countries(),
-        "indicators": flatten_world_bank_indicators(),
+        "indicators": indicators_out,
         "scoring_weights": load_scoring_weights(),
         "scenarios": load_scenarios(),
         "ingestion_metadata": _clean_records(metadata),
