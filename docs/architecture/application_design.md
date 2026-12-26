@@ -17,6 +17,4 @@ The React client mirrors the Python scoring and sensitivity math in `web/src/lib
 2. **Country Intelligence:** ASEAN-6 switcher, baseline ratios vs. Indonesia, World Bank historical indicator explorer, and IMF WEO historical vs. 5-year official projection charts.
 3. **Market Assessment:** Four-quadrant Strategic Positioning Matrix, RAA ranking bar chart, dimension contribution stacked bar, normalization toggle, and full coverage/fiscal debt transparency table.
 4. **Scenario Lab:** Strategy profile presets (Balanced, Growth-Oriented, Risk-Averse), six custom weight sliders with 100% rebalance button, cross-strategy rank shift chart, and 250-run Monte Carlo Top-2 probability chart and stability table.
-5. **Data & Methodology:** Snapshot freshness manifest, 22x6 observation coverage heatmap, and searchable indicator dictionary.
-
-A lightweight Streamlit prototype also remains under `app/` for Python-only environments.
+5. **Data & Methodology:** Snapshot freshness history, 22x6 observation completeness heatmap, and searchable, sortable indicator dictionary.

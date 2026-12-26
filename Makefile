@@ -1,4 +1,4 @@
-.PHONY: install test lint ingest warehouse export-web web-dev web-build app clean
+.PHONY: install test lint ingest warehouse export-web web-dev web-build reports clean
 
 install:
 	uv sync --extra dev
@@ -8,7 +8,7 @@ test:
 	uv run pytest
 
 lint:
-	uv run ruff check src tests app
+	uv run ruff check src tests
 
 ingest:
 	uv run python -m where_to_next.ingestion.world_bank
@@ -20,14 +20,16 @@ warehouse:
 export-web:
 	uv run python -m where_to_next.export.web_data
 
+reports:
+	uv run python -m where_to_next.reporting.executive_report
+	uv run python -m where_to_next.reporting.country_profiles
+	uv run python -m where_to_next.reporting.presentation
+
 web-dev:
 	cd web && npm run dev
 
 web-build:
 	cd web && npm run build
-
-app:
-	uv run streamlit run app/Home.py
 
 clean:
 	rm -rf .pytest_cache .ruff_cache htmlcov .coverage

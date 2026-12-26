@@ -41,15 +41,16 @@ uv run python -m where_to_next.warehouse.build
 
 # 4. Run tests and linter
 uv run pytest
-uv run ruff check src tests app
+uv run ruff check src tests
 
-# 5. Export DuckDB bundle and launch the React + Vite + ECharts web app
+# 5. Export warehouse data and launch the web app
 uv run python -m where_to_next.export.web_data
 cd web && npm install && npm run dev
 
-# 6. Generate the executive brief (Markdown + PDF), country profiles, and deck
+# 6. Generate executive brief (Markdown + PDF), country profiles, and PPTX deck
 uv run python -m where_to_next.reporting.executive_report
 uv run python -m where_to_next.reporting.country_profiles
+uv run python -m where_to_next.reporting.presentation
 ```
 
 ## Notebooks
@@ -67,14 +68,14 @@ Run or inspect the analysis notebooks in order:
 ```text
 where-to-next/
 ├── .github/workflows/      # CI testing and monthly scheduled refresh
-├── app/                    # 5-page Streamlit app and shared Plotly components
 ├── configs/                # Countries, indicators, weights, scenarios, settings
 ├── docs/                   # Business requirements, data dictionary, methodology, architecture
 ├── notebooks/              # 5 step-by-step analysis notebooks
-├── reports/executive/      # Generated regional intelligence brief (MD / PDF)
-├── sql/                    # DuckDB SQL models (staging, intermediate, marts)
-├── src/where_to_next/      # Ingestion, validation, warehouse, analytics, reporting
+├── reports/                # Executive brief (MD/PDF), 8-slide PPTX deck, and country profiles
+├── sql/                    # Layered SQL models (staging, intermediate, marts)
+├── src/where_to_next/      # Ingestion, validation, warehouse, analytics, export, reporting
 ├── tests/                  # Unit, integration, and analytics validation tests
+├── web/                    # Interactive web application (static-deploy ready)
 ├── Makefile
 ├── PROJECT_CHARTER.md
 ├── pyproject.toml
