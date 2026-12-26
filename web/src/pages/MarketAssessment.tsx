@@ -136,7 +136,7 @@ export function MarketAssessment({ assessed, method, onChangeMethod }: Props) {
           data: ordered.map((r) => ({
             value: r.raa_score,
             itemStyle: {
-              color: COUNTRY_COLORS[r.country_name] ?? "#0F5132",
+              color: r.raa_rank === 1 ? "#0F5132" : "#94A3B8",
               borderRadius: [0, 3, 3, 0],
             },
           })),
@@ -182,13 +182,13 @@ export function MarketAssessment({ assessed, method, onChangeMethod }: Props) {
           </p>
         </div>
 
-        <div className="inline-flex rounded-md border border-[#DDE3EA] bg-white p-1 text-sm">
+        <div className="inline-flex rounded-lg border border-[#DDE3EA] bg-white p-1 text-sm">
           {(["percentile", "min_max"] as NormalizationMethod[]).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => onChangeMethod(m)}
-              className={`px-3 py-1 rounded transition-colors cursor-pointer ${
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] ${
                 method === m
                   ? "bg-[#0F5132] text-white font-medium"
                   : "text-slate-600 hover:text-slate-900"

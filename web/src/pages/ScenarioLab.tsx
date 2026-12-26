@@ -139,7 +139,7 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
           data: ordered.map((r) => ({
             value: r.top_2_prob_pct,
             itemStyle: {
-              color: COUNTRY_COLORS[r.country_name] ?? "#0F5132",
+              color: r.top_2_prob_pct >= 50 ? "#0F5132" : "#94A3B8",
               borderRadius: [0, 3, 3, 0],
             },
           })),
@@ -186,7 +186,7 @@ export function ScenarioLab({ bundle, summaries, method, onChangeMethod }: Props
                 key={key}
                 type="button"
                 onClick={() => applyPreset(key)}
-                className={`px-3.5 py-1.5 text-sm rounded-md border transition-colors cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-2 text-sm rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] ${
                   activePreset === key
                     ? "bg-[#0F5132] text-white border-[#0F5132] font-medium"
                     : "bg-white text-slate-700 border-[#DDE3EA] hover:bg-slate-50"

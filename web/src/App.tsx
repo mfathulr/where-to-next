@@ -28,8 +28,8 @@ export default function App() {
   const [bundle, setBundle] = useState<MarketIntelligenceBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState<PageId>("overview");
-  const [startYear, setStartYear] = useState(2015);
-  const [endYear, setEndYear] = useState(2024);
+  const [startYear, setStartYear] = useState(2016);
+  const [endYear, setEndYear] = useState(2025);
   const [method, setMethod] = useState<NormalizationMethod>("percentile");
 
   useEffect(() => {
@@ -90,17 +90,10 @@ export default function App() {
     <div className="min-h-screen flex flex-col md:flex-row bg-[#F7F8FA]">
       <aside className="w-full md:w-64 md:shrink-0 bg-white border-b md:border-b-0 md:border-r border-[#DDE3EA] flex flex-col">
         <div className="px-5 py-5 border-b border-[#DDE3EA]">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-[#0F5132] text-white text-xs font-semibold font-num">
-              W?
-            </span>
-            <div>
-              <p className="text-base font-semibold text-slate-900 leading-tight">
-                Where to Next?
-              </p>
-              <p className="text-xs text-slate-500">ASEAN-6 Market Intelligence</p>
-            </div>
-          </div>
+          <p className="text-base font-semibold tracking-tight text-slate-900 leading-tight">
+            Where to Next?
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">ASEAN-6 screening desk</p>
         </div>
 
         <nav className="p-3 flex md:flex-col gap-1 overflow-x-auto">
@@ -112,13 +105,13 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setPage(item.id)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm whitespace-nowrap transition-colors cursor-pointer ${
+                className={`min-h-[40px] flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F5132] ${
                   active
-                    ? "bg-emerald-50 text-[#0F5132] font-semibold"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-emerald-50/80 text-[#0F5132] font-medium border border-emerald-200/70"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent"
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                 {item.label}
               </button>
             );
@@ -137,7 +130,9 @@ export default function App() {
       <main className="flex-1 min-w-0 p-5 md:p-8 max-w-[1400px] mx-auto w-full">
         {page === "overview" && (
           <RegionalOverview
+            bundle={bundle}
             summaries={summaries}
+            assessed={assessed}
             startYear={startYear}
             endYear={endYear}
             onChangeWindow={(s, e) => {
