@@ -3,32 +3,32 @@
 - **Analysis Role:** Regional comparison
 - **Strategic Quadrant:** High Potential, Risky
 - **Suggested Action:** Conduct deeper macro and risk due diligence
-- **Balanced RAA Rank:** #5 of 6 (RAA: 20.04)
-- **Data Coverage (2015-2024):** 100.0%
+- **Balanced RAA Rank:** #5 of 6 (RAA: 16.29)
+- **Data Coverage (2016-2025):** 99.5%
 
 ## 1. Scoring Summary (0-100 Scale)
 
 | Metric | Score | Notes |
 | --- | --- | --- |
-| Market Attractiveness | 55.67 | Rank #3 (higher is better) |
-| Country Risk | 64.00 | Safest rank #5 (higher is riskier) |
-| Risk-Adjusted Attractiveness (RAA) | 20.04 | Attractiveness x (1 - Risk / 100) |
-| Monte Carlo Top-2 Probability | 0.8% | Mean rank 4.24 (std 0.77) |
+| Market Attractiveness | 56.67 | Rank #3 (higher is better) |
+| Country Risk | 71.25 | Safest rank #6 (higher is riskier) |
+| Risk-Adjusted Attractiveness (RAA) | 16.29 | Attractiveness x (1 - Risk / 100) |
+| Monte Carlo Top-2 Probability | 0.0% | Mean rank 4.87 (std 0.37) |
 
-## 2. Core Macroeconomic Indicators (2015-2024)
+## 2. Core Macroeconomic Indicators (2016-2025)
 
 | Indicator | Value | Comparison vs. Indonesia Baseline |
 | --- | --- | --- |
-| Nominal GDP (Latest) | US$ 422.4 Bn | 0.30x of Indonesia |
-| Population (Latest) | 35.6M | Urban share: 76.9% |
-| GDP per Capita, PPP (Latest) | Intl$ 38,872 | 2.36x of Indonesia |
-| Avg Real GDP Growth | 4.02% | -0.20 pp vs. Indonesia |
+| Nominal GDP (Latest) | US$ 472.7 Bn | 0.33x of Indonesia |
+| Population (Latest) | 36.0M | Urban share: 77.4% |
+| GDP per Capita, PPP (Latest) | Intl$ 41,529 | 2.35x of Indonesia |
+| Avg Real GDP Growth | 4.03% | -0.21 pp vs. Indonesia |
 | GDP Growth Volatility (StdDev) | 3.69 pp | Lower means steadier expansion |
-| Avg CPI Inflation | 1.87% | -1.48 pp vs. Indonesia |
-| Fiscal Debt Proxy (% GDP) | 57.33% | Source: World Bank (Central Debt) |
-| Current Account Balance (% GDP) | 2.76% | External balance cushion |
-| Trade Openness (% GDP) | 131.2% | FDI inflows: 3.24% of GDP |
-| Internet Penetration (Latest) | 98.0% | 25.24 pp vs. Indonesia |
+| Avg CPI Inflation | 1.79% | -1.11 pp vs. Indonesia |
+| Fiscal Debt Proxy (% GDP) | 57.75% | Source: World Bank (Central Debt) |
+| Current Account Balance (% GDP) | 2.62% | External balance cushion |
+| Trade Openness (% GDP) | 132.0% | FDI inflows: 3.37% of GDP |
+| Internet Penetration (Latest) | 98.3% | 20.65 pp vs. Indonesia |
 
 ## 3. IMF WEO Medium-Term Outlook
 
