@@ -79,10 +79,9 @@ export default function App() {
         setStartYear(data.settings.data_window.default_analysis_start_year);
         setEndYear(data.settings.data_window.default_analysis_end_year);
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         setError(
-          `Could not load ./data/market_intelligence.json (${String(err)}). ` +
-            "Run `uv run python -m where_to_next.export.web_data` first.",
+          "Market dataset could not be loaded. Refresh the page or verify that the regional data feed is available.",
         );
       });
   }, []);
@@ -238,9 +237,9 @@ export default function App() {
       <footer className="bg-[var(--app-surface)] border-t border-[var(--app-border)]">
         <div className="max-w-[1400px] mx-auto px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-[var(--app-ink-muted)]">
           <div>
-            Where to Next? (DA05) · Level 1 macroeconomic screening (World Bank WDI + IMF WEO)
+            Where to Next? · ASEAN-6 Macroeconomic Screening (World Bank WDI & IMF WEO)
           </div>
-          <div>Shortlisted markets still require Level 2 commercial due diligence before entry</div>
+          <div>Level 1 macro screening; shortlisted markets require commercial due diligence</div>
         </div>
       </footer>
     </div>

@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { EChartsOption } from "echarts";
 import { EChart } from "../components/EChart";
 import { PageHeader } from "../components/PageHeader";
+import { SortableTh, type SortDir } from "../components/SortableTh";
 import { COUNTRY_COLORS, fmtNum } from "../lib/palette";
 import { getChartTheme } from "../theme";
 import type {
@@ -21,6 +22,16 @@ interface Props {
   onDrillCountry: (iso3: string) => void;
 }
 
+type OverviewSortKey =
+  | "country_name"
+  | "gdp"
+  | "ppp"
+  | "growth"
+  | "imf_proj"
+  | "volatility"
+  | "cpi"
+  | "coverage";
+
 export function RegionalOverview({
   bundle,
   summaries,
@@ -32,27 +43,17 @@ export function RegionalOverview({
   onDrillCountry,
 }: Props) {
   const ct = useMemo(() => getChartTheme(isDark), [isDark]);
+  const [sortKey, setSortKey] = useState<OverviewSortKey>("gdp");
+  const [sortDir, setSortDir] = useState<SortDir>("desc");
 
-  const totalGdpTn = useMemo(
-    () => summaries.reduce((acc, s) => acc + (s.gdp_current_usd_latest ?? 0), 0) / 1e12,
-    [summaries],
-  );
-  const totalPopM = useMemo(
-    () => summaries.reduce((acc, s) => acc + (s.population_latest ?? 0), 0) / 1e6,
-    [summaries],
-  );
-  const fastest = useMemo(
-    () =>
-      [...summaries].sort(
-        (a, b) => (b.gdp_growth_avg_pct ?? -99) - (a.gdp_growth_avg_pct ?? -99),
-      )[0],
-    [summaries],
-  );
-  const lowestCpi = useMemo(
-    () =>
-      [...summaries].sort((a, b) => (a.inflation_avg_pct ?? 99) - (b.inflation_avg_pct ?? 99))[0],
-    [summaries],
-  );
+  const handleSort = (key: OverviewSortKey) => {
+    if (key === sortKey) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(key === "country_name" ? "asc" : "desc");
+    }
+  };
 
   const imfProjectedGdp = useMemo(() => {
     const map = new Map<string, number>();
@@ -74,9 +75,71 @@ export function RegionalOverview({
     return map;
   }, [bundle.imf_outlook, summaries]);
 
+  const totalGdp = useMemo(
+    () => summaries.reduce((acc, s) => acc + (s.gdp_current_usd_latest ?? 0), 0),
+    [summaries],
+  );
+  const totalPop = useMemo(
+    () => summaries.reduce((acc, s) => acc + (s.population_latest ?? 0), 0),
+    [summaries],
+  );
+  const baseline = useMemo(
+    () => summaries.find((s) => s.is_baseline) ?? summaries[0],
+    [summaries],
+  );
+  const idnGdpSharePct =
+    totalGdp > 0 && baseline?.gdp_current_usd_latest
+      ? (baseline.gdp_current_usd_latest / totalGdp) * 100
+      : null;
+  const idnPopSharePct =
+    totalPop > 0 && baseline?.population_latest
+      ? (baseline.population_latest / totalPop) * 100
+      : null;
+
+  const avgRegionalGrowth = useMemo(() => {
+    const vals = summaries
+      .map((s) => s.gdp_growth_avg_pct)
+      .filter((v): v is number => v !== null);
+    return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  }, [summaries]);
+
+  const fastest = useMemo(
+    () =>
+      [...summaries].sort(
+        (a, b) => (b.gdp_growth_avg_pct ?? -99) - (a.gdp_growth_avg_pct ?? -99),
+      )[0],
+    [summaries],
+  );
   const topCandidate = assessed[0];
-  const topSummary = summaries.find((s) => s.country_iso3 === topCandidate?.country_iso3);
-  const topImfProj = topCandidate ? imfProjectedGdp.get(topCandidate.country_iso3) : undefined;
+  const secondCandidate = assessed[1];
+
+  const sortedSummaries = useMemo(() => {
+    const factor = sortDir === "asc" ? 1 : -1;
+    return [...summaries].sort((a, b) => {
+      if (sortKey === "country_name") {
+        return a.country_name.localeCompare(b.country_name) * factor;
+      }
+      const getVal = (s: CountryWindowSummary): number => {
+        switch (sortKey) {
+          case "gdp":
+            return s.gdp_current_usd_latest ?? -Infinity;
+          case "ppp":
+            return s.gdp_per_capita_ppp_latest ?? -Infinity;
+          case "growth":
+            return s.gdp_growth_avg_pct ?? -Infinity;
+          case "imf_proj":
+            return imfProjectedGdp.get(s.country_iso3) ?? -Infinity;
+          case "volatility":
+            return s.gdp_growth_volatility_pct ?? -Infinity;
+          case "cpi":
+            return s.inflation_avg_pct ?? -Infinity;
+          case "coverage":
+            return s.overall_coverage_pct;
+        }
+      };
+      return (getVal(a) - getVal(b)) * factor;
+    });
+  }, [summaries, sortKey, sortDir, imfProjectedGdp]);
 
   const scatterOption: EChartsOption = useMemo(() => {
     const valid = summaries.filter(
@@ -96,10 +159,10 @@ export function RegionalOverview({
           return [
             `<strong>${s.country_name}</strong> (${s.analysis_role})`,
             `GDP per capita PPP: Intl$ ${fmtNum(s.gdp_per_capita_ppp_latest, 0)}`,
-            `Avg real GDP growth (${startYear}-${endYear}): ${fmtNum(s.gdp_growth_avg_pct, 2, "%")}`,
-            `IMF 2026-2030 proj growth: ${fmtNum(proj, 2, "%")}`,
-            `Growth volatility: ${fmtNum(s.gdp_growth_volatility_pct, 2, " pp")}`,
-            `Nominal GDP: US$ ${fmtNum(gdpBn, 1, " Bn")}`,
+            `Avg real GDP growth (${startYear}-${endYear}): ${fmtNum(s.gdp_growth_avg_pct, 1, "%")}`,
+            `IMF 2026-2030 proj growth: ${fmtNum(proj, 1, "%")}`,
+            `Growth volatility: ${fmtNum(s.gdp_growth_volatility_pct, 1, " pp")}`,
+            `Nominal GDP: US$ ${fmtNum(gdpBn, 0, " Bn")}`,
             `Coverage: ${fmtNum(s.overall_coverage_pct, 1, "%")}`,
           ].join("<br/>");
         },
@@ -189,7 +252,7 @@ export function RegionalOverview({
           barMaxWidth: 14,
           itemStyle: { color: ct.neutralBar, borderRadius: [0, 3, 3, 0] },
           data: ordered.map((s) =>
-            s.gdp_growth_avg_pct !== null ? Number(s.gdp_growth_avg_pct.toFixed(2)) : 0,
+            s.gdp_growth_avg_pct !== null ? Number(s.gdp_growth_avg_pct.toFixed(1)) : 0,
           ),
         },
         {
@@ -199,7 +262,7 @@ export function RegionalOverview({
           itemStyle: { color: ct.accent, borderRadius: [0, 3, 3, 0] },
           data: ordered.map((s) => {
             const v = imfProjectedGdp.get(s.country_iso3);
-            return v !== undefined ? Number(v.toFixed(2)) : 0;
+            return v !== undefined ? Number(v.toFixed(1)) : 0;
           }),
         },
       ],
@@ -237,7 +300,7 @@ export function RegionalOverview({
           type: "bar",
           barMaxWidth: 20,
           data: ordered.map((s) => ({
-            value: s.inflation_avg_pct !== null ? Number(s.inflation_avg_pct.toFixed(2)) : 0,
+            value: s.inflation_avg_pct !== null ? Number(s.inflation_avg_pct.toFixed(1)) : 0,
             itemStyle: {
               color: (s.inflation_avg_pct ?? 0) > 4.0 ? ct.alert : ct.neutralBar,
               borderRadius: [0, 3, 3, 0],
@@ -255,11 +318,23 @@ export function RegionalOverview({
     };
   }, [summaries, ct]);
 
+  const growthDeltaVsAvg =
+    fastest?.gdp_growth_avg_pct !== null &&
+    fastest?.gdp_growth_avg_pct !== undefined &&
+    avgRegionalGrowth !== null
+      ? fastest.gdp_growth_avg_pct - avgRegionalGrowth
+      : null;
+
+  const raaLeadMargin =
+    topCandidate && secondCandidate
+      ? topCandidate.raa_score - secondCandidate.raa_score
+      : null;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={`Regional Overview (${startYear}-${endYear})`}
-        subtitle="Economic scale, growth consistency, purchasing power, and IMF 2026-2030 projections across ASEAN-6"
+        subtitle="ASEAN-6 macroeconomic scale, realized growth, price stability, and IMF 2026-2030 outlook"
         rightControl={
           <div className="flex items-center gap-2 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-lg px-3 py-1.5 text-xs">
             <span className="text-[var(--app-ink-muted)] font-medium">Window</span>
@@ -302,116 +377,82 @@ export function RegionalOverview({
         }
       />
 
-      {/* Asymmetric Executive Lead Strip */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5 flex flex-col justify-between">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs text-[var(--app-ink-muted)]">
-                Current screening leader (Balanced RAA)
-              </p>
-              <div className="mt-1 flex items-baseline gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => topCandidate && onDrillCountry(topCandidate.country_iso3)}
-                  className="text-xl font-semibold text-[var(--app-ink-primary)] hover:text-[var(--app-accent)] transition-colors cursor-pointer"
-                >
-                  {topCandidate?.country_name ?? "N/A"}
-                </button>
-                <span
-                  className="tabular-nums text-xs font-medium px-2 py-0.5 rounded"
-                  style={{
-                    color: "var(--app-good)",
-                    backgroundColor: "var(--app-good-soft)",
-                  }}
-                >
-                  #1 · {topCandidate?.country_iso3}
-                </span>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-[var(--app-ink-muted)]">RAA score</p>
-              <p className="text-2xl font-semibold tabular-nums text-[var(--app-good)]">
-                {fmtNum(topCandidate?.raa_score, 1)}
-              </p>
-            </div>
+      {/* Layer 1: Anchored KPI Cards (Above the Fold) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
+          <p className="text-xs text-[var(--app-ink-muted)]">Top RAA Candidate</p>
+          <div className="mt-1 flex items-baseline justify-between gap-2">
+            <p className="text-xl font-semibold text-[var(--app-ink-primary)]">
+              {topCandidate?.country_name ?? "N/A"}
+            </p>
+            <span className="text-lg font-semibold tabular-nums text-[var(--app-good)]">
+              {fmtNum(topCandidate?.raa_score, 1)}
+            </span>
           </div>
-
-          <p className="mt-3 text-sm text-[var(--app-ink-secondary)] leading-relaxed">
-            {topCandidate?.country_name} combines {fmtNum(topSummary?.gdp_growth_avg_pct, 2, "%")}{" "}
-            average real GDP growth ({startYear}-{endYear}) with{" "}
-            {fmtNum(topSummary?.gdp_growth_volatility_pct, 2, " pp")} volatility and an IMF
-            2026-2030 growth projection of {fmtNum(topImfProj, 2, "%")}. Click any country row below
-            to open its full historical and IMF forecast profile.
+          <p className="mt-1 text-xs tabular-nums text-[var(--app-ink-muted)]">
+            +{fmtNum(raaLeadMargin, 1)} pts vs. #2 {secondCandidate?.country_name ?? ""}
           </p>
-
-          <div className="mt-4 pt-3 border-t border-[var(--app-border)] flex flex-wrap gap-x-6 gap-y-1 text-xs text-[var(--app-ink-muted)] tabular-nums">
-            <span>Attractiveness: {fmtNum(topCandidate?.attractiveness_score, 1)}</span>
-            <span>Country risk: {fmtNum(topCandidate?.risk_score, 1)}</span>
-            <span>Coverage: {fmtNum(topCandidate?.overall_coverage_pct, 1, "%")}</span>
-          </div>
         </div>
 
-        <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-          <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
-            <p className="text-xs text-[var(--app-ink-muted)]">Combined ASEAN-6 GDP</p>
-            <p className="mt-1.5 text-xl font-semibold tabular-nums text-[var(--app-ink-primary)]">
-              US$ {fmtNum(totalGdpTn, 2)}T
-            </p>
-            <p className="mt-1 text-xs text-[var(--app-ink-muted)]">Latest nominal in window</p>
-          </div>
-          <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
-            <p className="text-xs text-[var(--app-ink-muted)]">Combined population</p>
-            <p className="mt-1.5 text-xl font-semibold tabular-nums text-[var(--app-ink-primary)]">
-              {fmtNum(totalPopM, 0)}M
-            </p>
-            <p className="mt-1 text-xs text-[var(--app-ink-muted)]">Six-market total</p>
-          </div>
-          <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
-            <p className="text-xs text-[var(--app-ink-muted)]">Fastest 10Y growth</p>
-            <p className="mt-1.5 text-lg font-semibold text-[var(--app-ink-primary)]">
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
+          <p className="text-xs text-[var(--app-ink-muted)]">Fastest Real Growth</p>
+          <div className="mt-1 flex items-baseline justify-between gap-2">
+            <p className="text-xl font-semibold text-[var(--app-ink-primary)]">
               {fastest?.country_name ?? "N/A"}
             </p>
-            <p className="mt-0.5 text-xs tabular-nums text-[var(--app-good)]">
-              {fmtNum(fastest?.gdp_growth_avg_pct, 2, "% / yr")}
-            </p>
+            <span className="text-lg font-semibold tabular-nums text-[var(--app-accent)]">
+              {fmtNum(fastest?.gdp_growth_avg_pct, 1, "%")}
+            </span>
           </div>
-          <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
-            <p className="text-xs text-[var(--app-ink-muted)]">Lowest average CPI</p>
-            <p className="mt-1.5 text-lg font-semibold text-[var(--app-ink-primary)]">
-              {lowestCpi?.country_name ?? "N/A"}
-            </p>
-            <p className="mt-0.5 text-xs tabular-nums text-[var(--app-ink-secondary)]">
-              {fmtNum(lowestCpi?.inflation_avg_pct, 2, "% / yr")}
-            </p>
-          </div>
+          <p className="mt-1 text-xs tabular-nums text-[var(--app-ink-muted)]">
+            +{fmtNum(growthDeltaVsAvg, 1, " pp")} vs. ASEAN-6 avg ({fmtNum(avgRegionalGrowth, 1, "%")})
+          </p>
+        </div>
+
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
+          <p className="text-xs text-[var(--app-ink-muted)]">Combined ASEAN-6 GDP</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--app-ink-primary)]">
+            US$ {fmtNum(totalGdp / 1e12, 2)}T
+          </p>
+          <p className="mt-1 text-xs tabular-nums text-[var(--app-ink-muted)]">
+            Indonesia baseline: {fmtNum(idnGdpSharePct, 1, "%")} of regional total
+          </p>
+        </div>
+
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
+          <p className="text-xs text-[var(--app-ink-muted)]">Combined Population</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--app-ink-primary)]">
+            {fmtNum(totalPop / 1e6, 0)}M
+          </p>
+          <p className="mt-1 text-xs tabular-nums text-[var(--app-ink-muted)]">
+            Indonesia baseline: {fmtNum(idnPopSharePct, 1, "%")} of ASEAN-6 base
+          </p>
         </div>
       </div>
 
-      {/* Primary Hero Visual */}
+      {/* Layer 2: Diagnostic & Trend Charts */}
       <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
         <div className="mb-2">
           <h2 className="text-sm font-semibold text-[var(--app-ink-primary)]">
             Purchasing power (PPP) vs. real GDP growth ({startYear}-{endYear})
           </h2>
           <p className="text-xs text-[var(--app-ink-muted)]">
-            Bubble area scales with nominal GDP (US$). Hover any market to inspect its IMF 2026-2030
-            projection and growth volatility
+            Bubble area scales with nominal GDP (US$). Hover any market for IMF 2026-2030 growth and
+            volatility
           </p>
         </div>
-        <EChart option={scatterOption} height={380} />
+        <EChart option={scatterOption} height={360} />
       </div>
 
-      {/* Asymmetric Secondary Visuals */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
           <h2 className="text-sm font-semibold text-[var(--app-ink-primary)] mb-1">
             Historical growth vs. IMF 2026-2030 outlook
           </h2>
           <p className="text-xs text-[var(--app-ink-muted)] mb-3">
-            Compares realized World Bank growth against official IMF medium-term projections
+            Realized World Bank growth compared against official IMF medium-term projections
           </p>
-          <EChart option={outlookOption} height={310} />
+          <EChart option={outlookOption} height={300} />
         </div>
 
         <div className="lg:col-span-5 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
@@ -421,85 +462,135 @@ export function RegionalOverview({
           <p className="text-xs text-[var(--app-ink-muted)] mb-3">
             Dashed line marks the 4% comfort ceiling used in the risk score
           </p>
-          <EChart option={cpiBarOption} height={310} />
+          <EChart option={cpiBarOption} height={300} />
         </div>
       </div>
 
-      {/* Interactive Comparison Table with Cross-Page Drill-Through */}
+      {/* Layer 3: Sortable & Drillable Detail Table */}
       <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[var(--app-border)] flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--app-ink-primary)]">
             ASEAN-6 comparison table ({startYear}-{endYear} + IMF outlook)
           </h2>
           <span className="text-xs text-[var(--app-ink-muted)]">
-            Click a country to inspect details
+            Click headers to sort · Click a row to open country profile
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-[var(--app-surface-subtle)] text-[var(--app-ink-secondary)] border-b border-[var(--app-border)]">
               <tr>
-                <th className="py-2.5 px-4 font-medium">Country</th>
+                <SortableTh
+                  label="Country"
+                  sortKey="country_name"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  onSort={handleSort}
+                />
                 <th className="py-2.5 px-4 font-medium">Role</th>
-                <th className="py-2.5 px-4 font-medium text-right">GDP ($Bn)</th>
-                <th className="py-2.5 px-4 font-medium text-right">GDP/Cap PPP</th>
-                <th className="py-2.5 px-4 font-medium text-right">Hist growth</th>
-                <th className="py-2.5 px-4 font-medium text-right">IMF 26-30</th>
-                <th className="py-2.5 px-4 font-medium text-right">Volatility</th>
-                <th className="py-2.5 px-4 font-medium text-right">Avg CPI</th>
-                <th className="py-2.5 px-4 font-medium text-right">Coverage</th>
+                <SortableTh
+                  label="GDP ($Bn)"
+                  sortKey="gdp"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="GDP/Cap PPP"
+                  sortKey="ppp"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="Hist growth"
+                  sortKey="growth"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="IMF 26-30"
+                  sortKey="imf_proj"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="Volatility"
+                  sortKey="volatility"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="Avg CPI"
+                  sortKey="cpi"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="Coverage"
+                  sortKey="coverage"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--app-border)]">
-              {[...summaries]
-                .sort((a, b) => (b.gdp_current_usd_latest ?? 0) - (a.gdp_current_usd_latest ?? 0))
-                .map((s) => (
-                  <tr
-                    key={s.country_iso3}
-                    onClick={() => onDrillCountry(s.country_iso3)}
-                    className="hover:bg-[var(--app-surface-subtle)] cursor-pointer transition-colors"
-                  >
-                    <td className="py-2.5 px-4 font-medium text-[var(--app-ink-primary)]">
-                      <span className="inline-flex items-center gap-2">
-                        <span
-                          className="inline-block w-2 h-2 rounded-full"
-                          style={{ backgroundColor: COUNTRY_COLORS[s.country_name] ?? ct.accent }}
-                        />
-                        {s.country_name}
-                        <span className="tabular-nums text-xs text-[var(--app-ink-muted)]">
-                          {s.country_iso3}
-                        </span>
+              {sortedSummaries.map((s) => (
+                <tr
+                  key={s.country_iso3}
+                  onClick={() => onDrillCountry(s.country_iso3)}
+                  className="hover:bg-[var(--app-surface-subtle)] cursor-pointer transition-colors"
+                >
+                  <td className="py-2.5 px-4 font-medium text-[var(--app-ink-primary)]">
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className="inline-block w-2 h-2 rounded-full"
+                        style={{ backgroundColor: COUNTRY_COLORS[s.country_name] ?? ct.accent }}
+                      />
+                      {s.country_name}
+                      <span className="tabular-nums text-xs text-[var(--app-ink-muted)]">
+                        {s.country_iso3}
                       </span>
-                    </td>
-                    <td className="py-2.5 px-4 text-[var(--app-ink-secondary)]">
-                      {s.analysis_role}
-                    </td>
-                    <td className="py-2.5 px-4 text-right tabular-nums">
-                      {fmtNum(
-                        s.gdp_current_usd_latest ? s.gdp_current_usd_latest / 1e9 : null,
-                        1,
-                      )}
-                    </td>
-                    <td className="py-2.5 px-4 text-right tabular-nums">
-                      {fmtNum(s.gdp_per_capita_ppp_latest, 0)}
-                    </td>
-                    <td className="py-2.5 px-4 text-right tabular-nums">
-                      {fmtNum(s.gdp_growth_avg_pct, 2, "%")}
-                    </td>
-                    <td className="py-2.5 px-4 text-right tabular-nums text-[var(--app-accent)] font-medium">
-                      {fmtNum(imfProjectedGdp.get(s.country_iso3), 2, "%")}
-                    </td>
-                    <td className="py-2.5 px-4 text-right tabular-nums">
-                      {fmtNum(s.gdp_growth_volatility_pct, 2, " pp")}
-                    </td>
-                    <td className="py-2.5 px-4 text-right tabular-nums">
-                      {fmtNum(s.inflation_avg_pct, 2, "%")}
-                    </td>
-                    <td className="py-2.5 px-4 text-right tabular-nums text-[var(--app-ink-muted)]">
-                      {fmtNum(s.overall_coverage_pct, 1, "%")}
-                    </td>
-                  </tr>
-                ))}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-4 text-[var(--app-ink-secondary)]">
+                    {s.analysis_role}
+                  </td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">
+                    {fmtNum(s.gdp_current_usd_latest ? s.gdp_current_usd_latest / 1e9 : null, 0)}
+                  </td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">
+                    {fmtNum(s.gdp_per_capita_ppp_latest, 0)}
+                  </td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">
+                    {fmtNum(s.gdp_growth_avg_pct, 1, "%")}
+                  </td>
+                  <td className="py-2.5 px-4 text-right tabular-nums text-[var(--app-accent)] font-medium">
+                    {fmtNum(imfProjectedGdp.get(s.country_iso3), 1, "%")}
+                  </td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">
+                    {fmtNum(s.gdp_growth_volatility_pct, 1, " pp")}
+                  </td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">
+                    {fmtNum(s.inflation_avg_pct, 1, "%")}
+                  </td>
+                  <td className="py-2.5 px-4 text-right tabular-nums text-[var(--app-ink-muted)]">
+                    {fmtNum(s.overall_coverage_pct, 1, "%")}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

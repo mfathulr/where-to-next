@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { EChartsOption } from "echarts";
 import { EChart } from "../components/EChart";
 import { PageHeader } from "../components/PageHeader";
+import { SortableTh, type SortDir } from "../components/SortableTh";
 import {
   COUNTRY_COLORS,
   DIMENSION_COLORS,
@@ -24,6 +25,14 @@ interface Props {
   onDrillCountry: (iso3: string) => void;
 }
 
+type AssessmentSortKey =
+  | "raa_rank"
+  | "country_name"
+  | "attractiveness_score"
+  | "risk_score"
+  | "raa_score"
+  | "overall_coverage_pct";
+
 const DIMS: AttractivenessDim[] = [
   "market_size",
   "economic_growth",
@@ -41,11 +50,46 @@ export function MarketAssessment({
   onDrillCountry,
 }: Props) {
   const ct = useMemo(() => getChartTheme(isDark), [isDark]);
+  const [sortKey, setSortKey] = useState<AssessmentSortKey>("raa_rank");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+
+  const handleSort = (key: AssessmentSortKey) => {
+    if (key === sortKey) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(key === "raa_rank" || key === "country_name" || key === "risk_score" ? "asc" : "desc");
+    }
+  };
+
+  const sortedRows = useMemo(() => {
+    const factor = sortDir === "asc" ? 1 : -1;
+    return [...assessed].sort((a, b) => {
+      if (sortKey === "country_name") {
+        return a.country_name.localeCompare(b.country_name) * factor;
+      }
+      return (a[sortKey] - b[sortKey]) * factor;
+    });
+  }, [assessed, sortKey, sortDir]);
+
+  const topRaa = assessed[0];
+  const highestAttr = useMemo(
+    () => [...assessed].sort((a, b) => b.attractiveness_score - a.attractiveness_score)[0],
+    [assessed],
+  );
+  const lowestRisk = useMemo(
+    () => [...assessed].sort((a, b) => a.risk_score - b.risk_score)[0],
+    [assessed],
+  );
+  const strongCount = useMemo(
+    () => assessed.filter((r) => r.quadrant === "Strong Candidate").length,
+    [assessed],
+  );
+  const attrCut = assessed[0]?.attractiveness_cutoff ?? 50;
+  const riskCut = assessed[0]?.risk_cutoff ?? 50;
 
   const matrixOption: EChartsOption = useMemo(() => {
     if (assessed.length === 0) return {};
-    const attrCut = assessed[0].attractiveness_cutoff;
-    const riskCut = assessed[0].risk_cutoff;
 
     return {
       tooltip: {
@@ -58,9 +102,9 @@ export function MarketAssessment({
           const r = p.data.row;
           return [
             `<strong>${r.country_name}</strong> (#${r.raa_rank} RAA)`,
-            `Attractiveness: ${fmtNum(r.attractiveness_score, 2)}`,
-            `Country Risk: ${fmtNum(r.risk_score, 2)}`,
-            `RAA Score: ${fmtNum(r.raa_score, 2)}`,
+            `Attractiveness: ${fmtNum(r.attractiveness_score, 1)}`,
+            `Country Risk: ${fmtNum(r.risk_score, 1)}`,
+            `RAA Score: ${fmtNum(r.raa_score, 1)}`,
             `Quadrant: ${r.quadrant}`,
             `Coverage: ${fmtNum(r.overall_coverage_pct, 1, "%")}`,
           ].join("<br/>");
@@ -120,7 +164,7 @@ export function MarketAssessment({
               {
                 yAxis: attrCut,
                 label: {
-                  formatter: `Median attr (${attrCut})`,
+                  formatter: `Median attr (${attrCut.toFixed(1)})`,
                   position: "insideEndTop",
                   color: ct.textMuted,
                 },
@@ -128,7 +172,7 @@ export function MarketAssessment({
               {
                 xAxis: riskCut,
                 label: {
-                  formatter: `Median risk (${riskCut})`,
+                  formatter: `Median risk (${riskCut.toFixed(1)})`,
                   position: "insideEndTop",
                   color: ct.textMuted,
                 },
@@ -155,7 +199,7 @@ export function MarketAssessment({
         },
       ],
     };
-  }, [assessed, ct]);
+  }, [assessed, ct, attrCut, riskCut]);
 
   const raaBarOption: EChartsOption = useMemo(() => {
     const ordered = [...assessed].sort((a, b) => a.raa_score - b.raa_score);
@@ -184,7 +228,7 @@ export function MarketAssessment({
           type: "bar",
           barMaxWidth: 22,
           data: ordered.map((r) => ({
-            value: r.raa_score,
+            value: Number(r.raa_score.toFixed(1)),
             itemStyle: {
               color: r.raa_rank === 1 ? ct.good : ct.neutralBar,
               borderRadius: [0, 3, 3, 0],
@@ -233,7 +277,7 @@ export function MarketAssessment({
         stack: "attr",
         barMaxWidth: 42,
         itemStyle: { color: DIMENSION_COLORS[dim] },
-        data: assessed.map((r) => r.contributions[dim]),
+        data: assessed.map((r) => Number(r.contributions[dim].toFixed(1))),
       })),
     };
   }, [assessed, ct]);
@@ -242,7 +286,7 @@ export function MarketAssessment({
     <div className="space-y-6">
       <PageHeader
         title="Market Assessment"
-        subtitle="Attractiveness and Country Risk scored independently (0-100) before RAA = Attractiveness x (1 - Risk / 100)"
+        subtitle="Independent Attractiveness and Country Risk scores (0-100) combined via RAA = Attractiveness x (1 - Risk / 100)"
         rightControl={
           <div className="inline-flex rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-1 text-xs">
             {(["percentile", "min_max"] as NormalizationMethod[]).map((m) => (
@@ -263,16 +307,75 @@ export function MarketAssessment({
         }
       />
 
+      {/* Layer 1: Anchored KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
+          <p className="text-xs text-[var(--app-ink-muted)]">Top RAA Score</p>
+          <div className="mt-1 flex items-baseline justify-between gap-2">
+            <p className="text-xl font-semibold text-[var(--app-ink-primary)]">
+              {topRaa?.country_name ?? "N/A"}
+            </p>
+            <span className="text-lg font-semibold tabular-nums text-[var(--app-good)]">
+              {fmtNum(topRaa?.raa_score, 1)}
+            </span>
+          </div>
+          <p className="mt-1 text-xs tabular-nums text-[var(--app-ink-muted)]">
+            {topRaa?.quadrant ?? ""} · {fmtNum(topRaa?.overall_coverage_pct, 1, "%")} coverage
+          </p>
+        </div>
+
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
+          <p className="text-xs text-[var(--app-ink-muted)]">Highest Attractiveness</p>
+          <div className="mt-1 flex items-baseline justify-between gap-2">
+            <p className="text-xl font-semibold text-[var(--app-ink-primary)]">
+              {highestAttr?.country_name ?? "N/A"}
+            </p>
+            <span className="text-lg font-semibold tabular-nums text-[var(--app-accent)]">
+              {fmtNum(highestAttr?.attractiveness_score, 1)}
+            </span>
+          </div>
+          <p className="mt-1 text-xs tabular-nums text-[var(--app-ink-muted)]">
+            +{fmtNum((highestAttr?.attractiveness_score ?? 0) - attrCut, 1)} vs. median ({fmtNum(attrCut, 1)})
+          </p>
+        </div>
+
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
+          <p className="text-xs text-[var(--app-ink-muted)]">Lowest Country Risk</p>
+          <div className="mt-1 flex items-baseline justify-between gap-2">
+            <p className="text-xl font-semibold text-[var(--app-ink-primary)]">
+              {lowestRisk?.country_name ?? "N/A"}
+            </p>
+            <span className="text-lg font-semibold tabular-nums text-[var(--app-good)]">
+              {fmtNum(lowestRisk?.risk_score, 1)}
+            </span>
+          </div>
+          <p className="mt-1 text-xs tabular-nums text-[var(--app-ink-muted)]">
+            {fmtNum((lowestRisk?.risk_score ?? 0) - riskCut, 1)} vs. median risk ({fmtNum(riskCut, 1)})
+          </p>
+        </div>
+
+        <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-4">
+          <p className="text-xs text-[var(--app-ink-muted)]">Strong Candidates</p>
+          <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--app-ink-primary)]">
+            {strongCount} / {assessed.length}
+          </p>
+          <p className="mt-1 text-xs text-[var(--app-ink-muted)]">
+            Above-median attractiveness & below-median risk
+          </p>
+        </div>
+      </div>
+
+      {/* Layer 2: Diagnostic Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
           <h2 className="text-sm font-semibold text-[var(--app-ink-primary)] mb-1">
             Strategic positioning matrix
           </h2>
           <p className="text-xs text-[var(--app-ink-muted)] mb-2">
-            Upper-left shaded area marks Strong Candidates (above-median attractiveness and
-            below-median risk)
+            Upper-left shaded area marks Strong Candidates (above-median attractiveness, below-median
+            risk)
           </p>
-          <EChart option={matrixOption} height={400} />
+          <EChart option={matrixOption} height={380} />
         </div>
 
         <div className="lg:col-span-5 bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
@@ -280,38 +383,88 @@ export function MarketAssessment({
             Risk-Adjusted Attractiveness (RAA)
           </h2>
           <p className="text-xs text-[var(--app-ink-muted)] mb-2">
-            Internal screening index discounting opportunity by macroeconomic risk
+            Screening index discounting market opportunity by macroeconomic risk
           </p>
-          <EChart option={raaBarOption} height={400} />
+          <EChart option={raaBarOption} height={380} />
         </div>
       </div>
 
+      <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
+        <h2 className="text-sm font-semibold text-[var(--app-ink-primary)] mb-1">
+          Attractiveness dimension contributions
+        </h2>
+        <p className="text-xs text-[var(--app-ink-muted)] mb-3">
+          Weighted point breakdown showing which pillars drive each market's Attractiveness score
+        </p>
+        <EChart option={contribOption} height={330} />
+      </div>
+
+      {/* Layer 3: Sortable Assessment Table */}
       <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[var(--app-border)] flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-[var(--app-border)] flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[var(--app-ink-primary)]">
-            Score breakdown & recommended action
+            Market assessment scorecard
           </h2>
           <span className="text-xs text-[var(--app-ink-muted)]">
-            Click a row for country deep dive
+            Click headers to sort · Click a row for country deep dive
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-[var(--app-surface-subtle)] text-[var(--app-ink-secondary)] border-b border-[var(--app-border)]">
               <tr>
-                <th className="py-2.5 px-4 font-medium">Rank</th>
-                <th className="py-2.5 px-4 font-medium">Country</th>
-                <th className="py-2.5 px-4 font-medium text-right">Attractiveness</th>
-                <th className="py-2.5 px-4 font-medium text-right">Risk</th>
-                <th className="py-2.5 px-4 font-medium text-right">RAA</th>
+                <SortableTh
+                  label="Rank"
+                  sortKey="raa_rank"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="Country"
+                  sortKey="country_name"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="Attractiveness"
+                  sortKey="attractiveness_score"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="Country risk"
+                  sortKey="risk_score"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
+                <SortableTh
+                  label="RAA"
+                  sortKey="raa_score"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
                 <th className="py-2.5 px-4 font-medium">Quadrant</th>
-                <th className="py-2.5 px-4 font-medium">Suggested action</th>
-                <th className="py-2.5 px-4 font-medium text-right">Coverage</th>
+                <SortableTh
+                  label="Coverage"
+                  sortKey="overall_coverage_pct"
+                  activeKey={sortKey}
+                  direction={sortDir}
+                  align="right"
+                  onSort={handleSort}
+                />
                 <th className="py-2.5 px-4 font-medium">Fiscal debt source</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--app-border)]">
-              {assessed.map((r) => (
+              {sortedRows.map((r) => (
                 <tr
                   key={r.country_iso3}
                   onClick={() => onDrillCountry(r.country_iso3)}
@@ -320,11 +473,11 @@ export function MarketAssessment({
                   <td className="py-2.5 px-4 tabular-nums font-semibold">#{r.raa_rank}</td>
                   <td className="py-2.5 px-4 font-medium">{r.country_name}</td>
                   <td className="py-2.5 px-4 text-right tabular-nums">
-                    {fmtNum(r.attractiveness_score, 2)}
+                    {fmtNum(r.attractiveness_score, 1)}
                   </td>
-                  <td className="py-2.5 px-4 text-right tabular-nums">{fmtNum(r.risk_score, 2)}</td>
+                  <td className="py-2.5 px-4 text-right tabular-nums">{fmtNum(r.risk_score, 1)}</td>
                   <td className="py-2.5 px-4 text-right tabular-nums font-semibold">
-                    {fmtNum(r.raa_score, 2)}
+                    {fmtNum(r.raa_score, 1)}
                   </td>
                   <td className="py-2.5 px-4">
                     <span
@@ -333,9 +486,6 @@ export function MarketAssessment({
                     >
                       {r.quadrant}
                     </span>
-                  </td>
-                  <td className="py-2.5 px-4 text-[var(--app-ink-secondary)]">
-                    {r.suggested_action}
                   </td>
                   <td className="py-2.5 px-4 text-right tabular-nums text-[var(--app-ink-muted)]">
                     {fmtNum(r.overall_coverage_pct, 1, "%")}
@@ -348,16 +498,6 @@ export function MarketAssessment({
             </tbody>
           </table>
         </div>
-      </div>
-
-      <div className="bg-[var(--app-surface)] border border-[var(--app-border)] rounded-xl p-5">
-        <h2 className="text-sm font-semibold text-[var(--app-ink-primary)] mb-1">
-          Attractiveness dimension contributions
-        </h2>
-        <p className="text-xs text-[var(--app-ink-muted)] mb-3">
-          Weighted point breakdown showing which pillars drive each market's Attractiveness score
-        </p>
-        <EChart option={contribOption} height={350} />
       </div>
     </div>
   );

@@ -33,9 +33,12 @@ export interface IndicatorMeta {
   code: string;
   name: string;
   category: string;
+  category_label?: string;
   unit: string;
+  unit_label?: string;
   direction: string;
   scoring_group: string;
+  scoring_group_label?: string;
   dimension: string;
   note: string;
 }
@@ -80,6 +83,7 @@ export interface CoverageRow {
 
 export interface IngestionRun {
   source: string;
+  source_label?: string;
   snapshot_id: string;
   retrieved_at_utc: string;
   observation_rows: number;
