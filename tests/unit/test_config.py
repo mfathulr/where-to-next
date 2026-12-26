@@ -47,7 +47,8 @@ def test_flatten_world_bank_indicators_unique_codes() -> None:
 def test_load_settings_defaults() -> None:
     settings = load_settings()
     assert settings["normalization"]["default_method"] == "percentile"
-    assert settings["data_window"]["default_analysis_start_year"] == 2015
+    assert settings["data_window"]["default_analysis_start_year"] == 2016
+    assert settings["data_window"]["default_analysis_end_year"] == 2025
 
 
 def test_invalid_weights_raise_config_error(tmp_path) -> None:

@@ -44,7 +44,7 @@ def build_executive_markdown(
     lines = [
         "# Regional Market Intelligence Brief: ASEAN-6 Expansion Screening",
         "",
-        f"Generated: {now_str} | Scope: Level 1 Macroeconomic Screening (2015-2024 window)",
+        f"Generated: {now_str} | Scope: Level 1 Macroeconomic Screening (2016-2025 window)",
         "",
         "## 1. Executive Summary",
         "",
@@ -79,7 +79,7 @@ def build_executive_markdown(
     lines.extend(
         [
             "",
-            "## 3. Core Macroeconomic Snapshot (2015-2024)",
+            "## 3. Core Macroeconomic Snapshot (2016-2025)",
             "",
             "| Country | Nominal GDP (US$ Bn) | GDP/Cap PPP (Intl $) | Avg GDP Growth (%) | "
             "Growth Vol (pp) | Avg CPI (%) | Internet (%) |",

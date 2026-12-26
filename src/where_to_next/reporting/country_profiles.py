@@ -75,7 +75,7 @@ def _build_single_country_profile(
         f"- **Suggested Action:** {assessed_row['suggested_action']}",
         f"- **Balanced RAA Rank:** #{int(assessed_row['raa_rank'])} of 6 "
         f"(RAA: {assessed_row['raa_score']:.2f})",
-        f"- **Data Coverage (2015-2024):** {summary_row['overall_coverage_pct']:.1f}%",
+        f"- **Data Coverage (2016-2025):** {summary_row['overall_coverage_pct']:.1f}%",
         "",
         "## 1. Scoring Summary (0-100 Scale)",
         "",
@@ -90,7 +90,7 @@ def _build_single_country_profile(
         f"| Monte Carlo Top-2 Probability | {mc_row['top_2_prob_pct']:.1f}% | "
         f"Mean rank {mc_row['mean_rank']:.2f} (std {mc_row['rank_std']:.2f}) |",
         "",
-        "## 2. Core Macroeconomic Indicators (2015-2024)",
+        "## 2. Core Macroeconomic Indicators (2016-2025)",
         "",
         "| Indicator | Value | Comparison vs. Indonesia Baseline |",
         "| --- | --- | --- |",
@@ -160,7 +160,7 @@ def _build_presentation_deck(
         f"- **Top Screening Candidates (Balanced Strategy):** {top1['country_name']} "
         f"(RAA {top1['raa_score']:.1f}) and {top2['country_name']} (RAA {top2['raa_score']:.1f}).",
         f"- **Fastest 10-Year Growth:** {fastest['country_name']} "
-        f"({_fmt(fastest['gdp_growth_avg_pct'], '%')} avg real GDP growth, 2015-2024).",
+        f"({_fmt(fastest['gdp_growth_avg_pct'], '%')} avg real GDP growth, 2016-2025).",
         f"- **Lowest Macro Risk Score:** {safest['country_name']} "
         f"(Risk {safest['risk_score']:.1f}/100).",
         "- **Action:** Advance top 1 to 2 candidates into Level 2 commercial due diligence.",
@@ -169,7 +169,7 @@ def _build_presentation_deck(
         "",
         "## Slide 3: Methodology at a Glance",
         "- **Sources:** World Bank WDI API v2 (historical) + IMF WEO (5-year projections).",
-        "- **Consistency:** All cross-country comparisons locked to the 2015-2024 window.",
+        "- **Consistency:** All cross-country comparisons locked to the 2016-2025 window.",
         (
             "- **Separation of Concerns:** Market Attractiveness (6 dims) and Country Risk "
             "(5 dims) scored independently on a 0-100 percentile scale before RAA."
@@ -181,7 +181,7 @@ def _build_presentation_deck(
         "",
         "---",
         "",
-        "## Slide 4: Regional Economic Landscape (2015-2024)",
+        "## Slide 4: Regional Economic Landscape (2016-2025)",
         "",
         "| Country | GDP (US$ Bn) | GDP/Cap PPP | Avg Growth (%) | Growth Vol | Avg CPI (%) |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -311,7 +311,7 @@ def generate_profiles_and_deck(
     imf_df = get_imf_outlook()
     assessed_df = compute_market_assessment(summary_df, method="percentile")
     bench_df = benchmark_against_baseline(summary_df, baseline_iso3="IDN")
-    outlook_df = summarize_imf_outlook(imf_df, hist_start=2015, hist_end=2024)
+    outlook_df = summarize_imf_outlook(imf_df, hist_start=2016, hist_end=2025)
     scenario_df = run_scenario_comparison(summary_df, method="percentile")
     mc_df = run_weight_sensitivity_monte_carlo(summary_df, n_simulations=250, seed=42)
 
