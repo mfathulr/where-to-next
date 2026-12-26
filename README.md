@@ -1,5 +1,7 @@
 # Where to Next?
 
+**Live App:** https://where-to-next-7rr.pages.dev
+
 A macroeconomic and market intelligence platform built to help a regional consumer goods and digital commerce company evaluate expansion markets across ASEAN-6 (Indonesia, Malaysia, Thailand, Vietnam, Philippines, and Singapore).
 
 ## The Problem
